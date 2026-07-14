@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English UI strings. Where a label exists in the ROLF web app the copy is
+     reproduced verbatim from src/i18n/locales/en.ts so both clients read the
+     same. Stored child content itself is never translated. -->
+<resources>
+    <string name="app_name">ROLF Field</string>
+    <string name="brand_name">ROLF Children\'s Home</string>
+    <string name="brand_eyebrow">ROLF Children\'s Home</string>
+    <string name="staff_portal_badge">Staff Portal</string>
+
+    <!-- Sign in -->
+    <string name="login_email">Email Address</string>
+    <string name="login_email_placeholder">example@email.com</string>
+    <string name="login_password">Password</string>
+    <string name="login_sign_in_title">Sign in</string>
+    <string name="login_sign_in_subtitle">Access your dashboard</string>
+    <string name="login_signing_in">Signing in…</string>
+    <string name="login_submit">Sign In</string>
+    <string name="login_offline_required">An internet connection is required for the first sign-in on this phone.</string>
+    <string name="login_device_enrolled">This phone is now enrolled for offline field work.</string>
+    <string name="login_error_generic">Sign-in failed. Check your email and password and try again.</string>
+
+    <!-- Offline lock -->
+    <string name="lock_title">Unlock ROLF Field</string>
+    <string name="lock_subtitle">Verify your identity to open the offline registry.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_biometric_title">Unlock ROLF Field</string>
+    <string name="lock_biometric_subtitle">Use your screen lock to continue offline.</string>
+    <string name="lock_lease_days_left">Offline access valid for %1$d more days</string>
+    <string name="lock_lease_expired">Offline access has expired. Connect to the internet and sign in again to continue.</string>
+    <string name="lock_screen_lock_required">A device screen lock is required to store child records on this phone. Set one in Android settings, then reopen the app.</string>
+    <string name="lock_last_verified">Last online verification: %1$s</string>
+
+    <!-- Children registry -->
+    <string name="registry_title">Children Registry</string>
+    <string name="registry_subtitle">Internal operations dashboard</string>
+    <string name="registry_staff_subtitle">Showing children in %1$s</string>
+    <string name="registry_no_assigned_regions">No Assigned Regions</string>
+    <string name="registry_total_children">Total children</string>
+    <string name="registry_active">Active</string>
+    <string name="registry_inactive">Inactive</string>
+    <string name="registry_countries">Countries</string>
+    <string name="registry_search_placeholder">Search by name or ROLF ID…</string>
+    <string name="registry_no_children">No children found</string>
+    <string name="registry_no_children_help">Adjust the search or filters to return child records.</string>
+    <string name="registry_register_child">Register Child</string>
+    <string name="registry_child_count_singular">child</string>
+    <string name="registry_child_count_plural">children</string>
+    <string name="registry_pending_sync_badge">Waiting to sync</string>
+    <string name="registry_draft_badge">Draft</string>
+    <string name="registry_cache_fresh">Registry updated %1$s</string>
+    <string name="registry_cache_never">Registry has never synced on this phone</string>
+
+    <!-- Child card / profile -->
+    <string name="child_unnamed">Unnamed</string>
+    <string name="child_rolf_id_unknown">ROLF ID Unknown</string>
+    <string name="child_country">Country</string>
+    <string name="child_age">Age</string>
+    <string name="child_age_years_short">%1$d yrs</string>
+    <string name="child_joined">Joined</string>
+    <string name="child_last_updated">Last updated</string>
+    <string name="child_not_recorded">Not recorded</string>
+    <string name="child_back_registry">Back to Registry</string>
+    <string name="child_edit_profile">Edit Profile</string>
+    <string name="child_years_old">Years Old</string>
+    <string name="child_date_of_birth">Date of Birth</string>
+    <string name="child_date_joined">Date Joined</string>
+    <string name="child_career_aspiration">Career Aspiration</string>
+    <string name="child_favorite_subject">Favorite Subject</string>
+    <string name="child_hobbies">Hobbies</string>
+    <string name="child_bio">Bio</string>
+    <string name="child_internal_notes">Internal Notes</string>
+    <string name="child_no_internal_notes">No internal confidential notes populated.</string>
+    <string name="child_no_video">No profile video uploaded yet</string>
+    <string name="child_status">Status</string>
+    <string name="child_status_active">Active</string>
+    <string name="child_status_inactive">Inactive</string>
+
+    <!-- Register new child -->
+    <string name="register_title">Register New Child</string>
+    <string name="register_subtitle">Add a new child to the registry.</string>
+    <string name="register_step">Step %1$d of %2$d</string>
+    <string name="register_back">Back</string>
+    <string name="register_continue">Continue</string>
+    <string name="register_saving">Saving…</string>
+    <string name="register_step_basic">Basic Info</string>
+    <string name="register_step_about">About Them</string>
+    <string name="register_step_media">Photo &amp; Video</string>
+    <string name="register_step_review">Review</string>
+    <string name="register_first_name">First Name *</string>
+    <string name="register_last_name">Last Name *</string>
+    <string name="register_date_of_birth">Date of Birth *</string>
+    <string name="register_date_joined_home">Date Joined Home *</string>
+    <string name="register_country">Country *</string>
+    <string name="register_rolf_id">ROLF ID</string>
+    <string name="register_years_old">years old</string>
+    <string name="register_select_country">Select active country…</string>
+    <string name="register_id_from_block">Assigned from this phone\'s reserved ID block.</string>
+    <string name="register_id_block_exhausted">No reserved ROLF IDs remain for this country. The registration will be saved as a draft and finalized when the phone reconnects.</string>
+    <string name="register_career_question">What do you want to be when you grow up? *</string>
+    <string name="register_favorite_subject">Favorite Subject *</string>
+    <string name="register_hobbies">Hobbies *</string>
+    <string name="register_internal_notes">Internal Notes (Optional)</string>
+    <string name="register_short_bio">Short Bio (Optional)</string>
+    <string name="register_career_placeholder">e.g. Doctor, Teacher, Engineer…</string>
+    <string name="register_custom_subject_placeholder">Type custom subject details…</string>
+    <string name="register_hobbies_placeholder">Hobbies description…</string>
+    <string name="register_notes_placeholder">Staff-only internal notes, e.g. found without family; lives in a single-mother household. Never shown to donors or used in the bio.</string>
+    <string name="register_bio_placeholder">A short description about this child…</string>
+    <string name="register_english_only_help">Please enter this field in English. Saved child profile information is stored in English for donor communications and bio generation.</string>
+    <string name="register_media_limit">Max file size: 15 MB for photos, 50 MB for videos.</string>
+    <string name="register_profile_photo">Profile Photo</string>
+    <string name="register_short_video">Short Video (~30 sec)</string>
+    <string name="register_review_full_name">Full Name</string>
+    <string name="register_review_date_of_birth">Date of Birth</string>
+    <string name="register_review_calculated_age">Calculated Age</string>
+    <string name="register_review_date_joined">Date Joined Home</string>
+    <string name="register_review_country">Country</string>
+    <string name="register_review_rolf_id">ROLF ID</string>
+    <string name="register_review_career">Career Goal</string>
+    <string name="register_review_subject">Favorite Subject</string>
+    <string name="register_review_hobbies">Hobbies Summary</string>
+    <string name="register_review_bio">Bio Text</string>
+    <string name="register_review_photo">Profile Photo</string>
+    <string name="register_review_video">Videos</string>
+    <string name="register_review_file_captured">✓ File captured</string>
+    <string name="register_review_none">None</string>
+    <string name="register_required_error">All fields marked with * are strictly mandatory fields before updates can be committed.</string>
+    <string name="register_saved_offline">Saved on this phone. The record will upload on the next Wi-Fi sync.</string>
+    <string name="register_saved_draft">Saved as a local draft without a ROLF ID.</string>
+
+    <!-- Edit child -->
+    <string name="edit_header">Modifying Profile Records</string>
+    <string name="edit_cancel">Cancel</string>
+    <string name="edit_basic_info">Basic Info</string>
+    <string name="edit_about_them">About Them</string>
+    <string name="edit_bio_optional">Bio (Optional)</string>
+    <string name="edit_photo_video">Photo &amp; Video</string>
+    <string name="edit_status">Status</string>
+    <string name="edit_child_status">Child Status</string>
+    <string name="edit_internal_notes">Internal Notes (Optional)</string>
+    <string name="edit_id_help_staff">Staff accounts cannot alter unique registry codes. To shift this identifier, contact an administrator.</string>
+    <string name="edit_inactive_help">Please document explicitly in the Notes window below why this individual profile is moving to an inactive status.</string>
+    <string name="edit_years_in_home">years in home</string>
+    <string name="edit_save_changes">Save Changes</string>
+    <string name="edit_saved_offline">Changes saved on this phone. They will upload on the next Wi-Fi sync.</string>
+
+    <!-- Subjects -->
+    <string name="subject_math">Math</string>
+    <string name="subject_language">Language</string>
+    <string name="subject_science">Science</string>
+    <string name="subject_social_studies">Social Studies</string>
+    <string name="subject_gym">Gym / PE</string>
+    <string name="subject_music">Music</string>
+    <string name="subject_art">Art</string>
+    <string name="subject_history">History</string>
+    <string name="subject_other">Other</string>
+
+    <!-- Media capture -->
+    <string name="media_take_photo">Take Photo</string>
+    <string name="media_retake_photo">Retake Photo</string>
+    <string name="media_record_video">Record Video</string>
+    <string name="media_remove_photo">Remove photo</string>
+    <string name="media_remove_video">Remove video</string>
+    <string name="media_photo_too_large">Photo must be under %1$d MB.</string>
+    <string name="media_video_too_large">Video must be under %1$d MB.</string>
+    <string name="media_video_instruction">Child states their name, then does an activity</string>
+    <string name="media_existing_photo">Existing photo on file - select below to replace it.</string>
+    <string name="media_storage_full">Not enough queued-media storage remains on this phone. Sync on Wi-Fi to free space before capturing more.</string>
+    <string name="media_encrypted_note">Captured files are encrypted on this phone until they finish uploading.</string>
+
+    <!-- Sync center -->
+    <string name="sync_title">Sync Center</string>
+    <string name="sync_subtitle">Queued work on this phone</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_wifi_only_note">Sync runs on Wi-Fi only. Queued work retries automatically in the background.</string>
+    <string name="sync_running">Syncing…</string>
+    <string name="sync_last_success">Last successful sync: %1$s</string>
+    <string name="sync_never">This phone has never synced.</string>
+    <string name="sync_queued_operations">Queued operations</string>
+    <string name="sync_queued_media">Queued media</string>
+    <string name="sync_media_progress">%1$s of %2$s uploaded</string>
+    <string name="sync_storage_use">Queued media storage</string>
+    <string name="sync_storage_detail">%1$s of %2$s used</string>
+    <string name="sync_ids_remaining">Reserved ROLF IDs remaining</string>
+    <string name="sync_ids_remaining_country">%1$s: %2$d remaining</string>
+    <string name="sync_failed_operations">Failed operations</string>
+    <string name="sync_conflicts">Conflicts to review</string>
+    <string name="sync_no_pending">Everything on this phone is synced.</string>
+    <string name="sync_op_create">New child: %1$s</string>
+    <string name="sync_op_update">Update: %1$s</string>
+    <string name="sync_retry">Retry</string>
+    <string name="sync_device_label">This device</string>
+    <string name="sync_error_offline">No Wi-Fi connection. Sync will resume when Wi-Fi is available.</string>
+
+    <!-- Conflict review -->
+    <string name="conflict_title">Review Conflict</string>
+    <string name="conflict_subtitle">This record changed on the server while the phone was offline. Choose the correct value for each field, then resubmit.</string>
+    <string name="conflict_local_version">This phone</string>
+    <string name="conflict_server_version">Server</string>
+    <string name="conflict_use_local">Use this phone\'s value</string>
+    <string name="conflict_use_server">Use server value</string>
+    <string name="conflict_resolve_submit">Resubmit resolved record</string>
+    <string name="conflict_unresolved_fields">Choose a value for every conflicting field before resubmitting.</string>
+    <string name="conflict_none">No conflicts to review.</string>
+
+    <!-- Language -->
+    <string name="language_title">Interface Language</string>
+    <string name="language_description">Choose the language for menus, buttons, and labels. Saved records, bios, and letters always stay in English.</string>
+    <string name="language_english">English</string>
+    <string name="language_french">Français</string>
+
+    <!-- Common -->
+    <string name="common_cancel">Cancel</string>
+    <string name="common_save">Save</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_ok">OK</string>
+    <string name="common_sign_out">Sign out</string>
+    <string name="common_settings">Settings</string>
+    <string name="common_loading">Loading…</string>
+    <string name="common_unknown">Unknown</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple house-with-heart mark in ROLF teal on the navy adaptive background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.5"
+        android:scaleY="0.5"
+        android:pivotX="54"
+        android:pivotY="54">
+        <path
+            android:fillColor="#3CB6B2"
+            android:pathData="M54,18 L92,48 L84,48 L84,88 L24,88 L24,48 L16,48 Z" />
+        <path
+            android:fillColor="#C9E5EB"
+            android:pathData="M54,74 C50,68 42,62 42,55 C42,50 46,47 50,47 C52,47 54,49 54,51 C54,49 56,47 58,47 C62,47 66,50 66,55 C66,62 58,68 54,74 Z" />
+    </group>
+</vector>

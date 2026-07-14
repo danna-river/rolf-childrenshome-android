@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ROLF brand palette — mirrors globals.css in the web repository. -->
+    <color name="rolf_navy">#152C4B</color>
+    <color name="rolf_teal">#3CB6B2</color>
+    <color name="rolf_sky">#C9E5EB</color>
+    <color name="rolf_stone">#E9E9E9</color>
+    <color name="rolf_ice">#F8F8FA</color>
+</resources>

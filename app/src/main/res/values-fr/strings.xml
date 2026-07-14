@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French UI strings. Copy reproduced from src/i18n/locales/fr.ts in the web
+     repository where the key exists; sync-center strings follow the same tone. -->
+<resources>
+    <string name="app_name">ROLF Field</string>
+    <string name="brand_name">ROLF Children\'s Home</string>
+    <string name="brand_eyebrow">ROLF Children\'s Home</string>
+    <string name="staff_portal_badge">Portail du personnel</string>
+
+    <!-- Sign in -->
+    <string name="login_email">Adresse e-mail</string>
+    <string name="login_email_placeholder">exemple@email.com</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_sign_in_title">Se connecter</string>
+    <string name="login_sign_in_subtitle">Accéder à votre tableau de bord</string>
+    <string name="login_signing_in">Connexion…</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_offline_required">Une connexion Internet est requise pour la première connexion sur ce téléphone.</string>
+    <string name="login_device_enrolled">Ce téléphone est maintenant inscrit pour le travail de terrain hors ligne.</string>
+    <string name="login_error_generic">Échec de la connexion. Vérifiez votre e-mail et votre mot de passe, puis réessayez.</string>
+
+    <!-- Offline lock -->
+    <string name="lock_title">Déverrouiller ROLF Field</string>
+    <string name="lock_subtitle">Vérifiez votre identité pour ouvrir le registre hors ligne.</string>
+    <string name="lock_unlock">Déverrouiller</string>
+    <string name="lock_biometric_title">Déverrouiller ROLF Field</string>
+    <string name="lock_biometric_subtitle">Utilisez votre verrouillage d\'écran pour continuer hors ligne.</string>
+    <string name="lock_lease_days_left">Accès hors ligne valide pendant encore %1$d jours</string>
+    <string name="lock_lease_expired">L\'accès hors ligne a expiré. Connectez-vous à Internet et reconnectez-vous pour continuer.</string>
+    <string name="lock_screen_lock_required">Un verrouillage d\'écran est requis pour conserver les dossiers d\'enfants sur ce téléphone. Configurez-le dans les paramètres Android, puis rouvrez l\'application.</string>
+    <string name="lock_last_verified">Dernière vérification en ligne : %1$s</string>
+
+    <!-- Children registry -->
+    <string name="registry_title">Registre des enfants</string>
+    <string name="registry_subtitle">Tableau de bord des opérations internes</string>
+    <string name="registry_staff_subtitle">Affichage des enfants en %1$s</string>
+    <string name="registry_no_assigned_regions">Aucune région assignée</string>
+    <string name="registry_total_children">Total des enfants</string>
+    <string name="registry_active">Actif</string>
+    <string name="registry_inactive">Inactif</string>
+    <string name="registry_countries">Pays</string>
+    <string name="registry_search_placeholder">Rechercher par nom ou ID ROLF…</string>
+    <string name="registry_no_children">Aucun enfant trouvé</string>
+    <string name="registry_no_children_help">Modifiez la recherche ou les filtres pour afficher des dossiers.</string>
+    <string name="registry_register_child">Enregistrer un enfant</string>
+    <string name="registry_child_count_singular">enfant</string>
+    <string name="registry_child_count_plural">enfants</string>
+    <string name="registry_pending_sync_badge">En attente de synchronisation</string>
+    <string name="registry_draft_badge">Brouillon</string>
+    <string name="registry_cache_fresh">Registre mis à jour %1$s</string>
+    <string name="registry_cache_never">Le registre n\'a jamais été synchronisé sur ce téléphone</string>
+
+    <!-- Child card / profile -->
+    <string name="child_unnamed">Sans nom</string>
+    <string name="child_rolf_id_unknown">ID ROLF inconnu</string>
+    <string name="child_country">Pays</string>
+    <string name="child_age">Âge</string>
+    <string name="child_age_years_short">%1$d ans</string>
+    <string name="child_joined">Arrivée</string>
+    <string name="child_last_updated">Dernière mise à jour</string>
+    <string name="child_not_recorded">Non renseigné</string>
+    <string name="child_back_registry">Retour au registre</string>
+    <string name="child_edit_profile">Modifier le profil</string>
+    <string name="child_years_old">Ans</string>
+    <string name="child_date_of_birth">Date de naissance</string>
+    <string name="child_date_joined">Date d\'arrivée</string>
+    <string name="child_career_aspiration">Objectif professionnel</string>
+    <string name="child_favorite_subject">Matière préférée</string>
+    <string name="child_hobbies">Loisirs</string>
+    <string name="child_bio">Bio</string>
+    <string name="child_internal_notes">Notes internes</string>
+    <string name="child_no_internal_notes">Aucune note confidentielle interne renseignée.</string>
+    <string name="child_no_video">Aucune vidéo de profil téléversée pour le moment</string>
+    <string name="child_status">Statut</string>
+    <string name="child_status_active">Actif</string>
+    <string name="child_status_inactive">Inactif</string>
+
+    <!-- Register new child -->
+    <string name="register_title">Enregistrer un nouvel enfant</string>
+    <string name="register_subtitle">Ajoutez un nouvel enfant au registre.</string>
+    <string name="register_step">Étape %1$d sur %2$d</string>
+    <string name="register_back">Retour</string>
+    <string name="register_continue">Continuer</string>
+    <string name="register_saving">Enregistrement…</string>
+    <string name="register_step_basic">Informations de base</string>
+    <string name="register_step_about">À propos de l\'enfant</string>
+    <string name="register_step_media">Photo et vidéo</string>
+    <string name="register_step_review">Vérification</string>
+    <string name="register_first_name">Prénom *</string>
+    <string name="register_last_name">Nom *</string>
+    <string name="register_date_of_birth">Date de naissance *</string>
+    <string name="register_date_joined_home">Date d\'arrivée au foyer *</string>
+    <string name="register_country">Pays *</string>
+    <string name="register_rolf_id">ID ROLF</string>
+    <string name="register_years_old">ans</string>
+    <string name="register_select_country">Sélectionnez un pays actif…</string>
+    <string name="register_id_from_block">Attribué à partir du bloc d\'identifiants réservé de ce téléphone.</string>
+    <string name="register_id_block_exhausted">Aucun ID ROLF réservé ne reste pour ce pays. L\'enregistrement sera conservé comme brouillon et finalisé lorsque le téléphone se reconnectera.</string>
+    <string name="register_career_question">Que veux-tu devenir quand tu seras grand(e) ? *</string>
+    <string name="register_favorite_subject">Matière préférée *</string>
+    <string name="register_hobbies">Loisirs *</string>
+    <string name="register_internal_notes">Notes internes (facultatif)</string>
+    <string name="register_short_bio">Courte bio (facultatif)</string>
+    <string name="register_career_placeholder">p. ex. médecin, enseignant, ingénieur…</string>
+    <string name="register_custom_subject_placeholder">Saisissez les détails de la matière…</string>
+    <string name="register_hobbies_placeholder">Description des loisirs…</string>
+    <string name="register_notes_placeholder">Notes internes réservées au personnel, p. ex. trouvé sans famille; vit dans un foyer monoparental. Jamais affichées aux donateurs ni utilisées dans la bio.</string>
+    <string name="register_bio_placeholder">Une courte description de cet enfant…</string>
+    <string name="register_english_only_help">Veuillez remplir ce champ en anglais. Les informations enregistrées du profil de l\'enfant sont stockées en anglais pour les communications avec les donateurs et la génération des biographies.</string>
+    <string name="register_media_limit">Taille maximale : 15 Mo pour les photos, 50 Mo pour les vidéos.</string>
+    <string name="register_profile_photo">Photo de profil</string>
+    <string name="register_short_video">Courte vidéo (~30 s)</string>
+    <string name="register_review_full_name">Nom complet</string>
+    <string name="register_review_date_of_birth">Date de naissance</string>
+    <string name="register_review_calculated_age">Âge calculé</string>
+    <string name="register_review_date_joined">Date d\'arrivée au foyer</string>
+    <string name="register_review_country">Pays</string>
+    <string name="register_review_rolf_id">ID ROLF</string>
+    <string name="register_review_career">Objectif professionnel</string>
+    <string name="register_review_subject">Matière préférée</string>
+    <string name="register_review_hobbies">Résumé des loisirs</string>
+    <string name="register_review_bio">Texte de la bio</string>
+    <string name="register_review_photo">Photo de profil</string>
+    <string name="register_review_video">Vidéos</string>
+    <string name="register_review_file_captured">✓ Fichier capturé</string>
+    <string name="register_review_none">Aucun</string>
+    <string name="register_required_error">Tous les champs marqués d\'un * sont obligatoires avant d\'enregistrer les mises à jour.</string>
+    <string name="register_saved_offline">Enregistré sur ce téléphone. Le dossier sera téléversé lors de la prochaine synchronisation Wi-Fi.</string>
+    <string name="register_saved_draft">Enregistré comme brouillon local sans ID ROLF.</string>
+
+    <!-- Edit child -->
+    <string name="edit_header">Modification du dossier de profil</string>
+    <string name="edit_cancel">Annuler</string>
+    <string name="edit_basic_info">Informations de base</string>
+    <string name="edit_about_them">À propos de l\'enfant</string>
+    <string name="edit_bio_optional">Bio (facultatif)</string>
+    <string name="edit_photo_video">Photo et vidéo</string>
+    <string name="edit_status">Statut</string>
+    <string name="edit_child_status">Statut de l\'enfant</string>
+    <string name="edit_internal_notes">Notes internes (facultatif)</string>
+    <string name="edit_id_help_staff">Les comptes du personnel ne peuvent pas modifier les codes uniques du registre. Pour changer cet identifiant, contactez un administrateur.</string>
+    <string name="edit_inactive_help">Veuillez documenter clairement dans les notes ci-dessous pourquoi ce profil passe au statut inactif.</string>
+    <string name="edit_years_in_home">ans au foyer</string>
+    <string name="edit_save_changes">Enregistrer les modifications</string>
+    <string name="edit_saved_offline">Modifications enregistrées sur ce téléphone. Elles seront téléversées lors de la prochaine synchronisation Wi-Fi.</string>
+
+    <!-- Subjects -->
+    <string name="subject_math">Mathématiques</string>
+    <string name="subject_language">Langue</string>
+    <string name="subject_science">Sciences</string>
+    <string name="subject_social_studies">Sciences sociales</string>
+    <string name="subject_gym">Gym / EPS</string>
+    <string name="subject_music">Musique</string>
+    <string name="subject_art">Art</string>
+    <string name="subject_history">Histoire</string>
+    <string name="subject_other">Autre</string>
+
+    <!-- Media capture -->
+    <string name="media_take_photo">Prendre une photo</string>
+    <string name="media_retake_photo">Reprendre la photo</string>
+    <string name="media_record_video">Enregistrer une vidéo</string>
+    <string name="media_remove_photo">Supprimer la photo</string>
+    <string name="media_remove_video">Supprimer la vidéo</string>
+    <string name="media_photo_too_large">La photo doit faire moins de %1$d Mo.</string>
+    <string name="media_video_too_large">La vidéo doit faire moins de %1$d Mo.</string>
+    <string name="media_video_instruction">L\'enfant dit son nom, puis fait une activité</string>
+    <string name="media_existing_photo">Photo existante au dossier - sélectionnez ci-dessous pour la remplacer.</string>
+    <string name="media_storage_full">Il ne reste pas assez d\'espace pour les médias en attente sur ce téléphone. Synchronisez en Wi-Fi pour libérer de l\'espace avant de capturer davantage.</string>
+    <string name="media_encrypted_note">Les fichiers capturés sont chiffrés sur ce téléphone jusqu\'à la fin de leur téléversement.</string>
+
+    <!-- Sync center -->
+    <string name="sync_title">Centre de synchronisation</string>
+    <string name="sync_subtitle">Travail en attente sur ce téléphone</string>
+    <string name="sync_now">Synchroniser maintenant</string>
+    <string name="sync_wifi_only_note">La synchronisation s\'exécute uniquement en Wi-Fi. Le travail en attente réessaie automatiquement en arrière-plan.</string>
+    <string name="sync_running">Synchronisation…</string>
+    <string name="sync_last_success">Dernière synchronisation réussie : %1$s</string>
+    <string name="sync_never">Ce téléphone n\'a jamais été synchronisé.</string>
+    <string name="sync_queued_operations">Opérations en attente</string>
+    <string name="sync_queued_media">Médias en attente</string>
+    <string name="sync_media_progress">%1$s sur %2$s téléversés</string>
+    <string name="sync_storage_use">Stockage des médias en attente</string>
+    <string name="sync_storage_detail">%1$s sur %2$s utilisés</string>
+    <string name="sync_ids_remaining">ID ROLF réservés restants</string>
+    <string name="sync_ids_remaining_country">%1$s : %2$d restants</string>
+    <string name="sync_failed_operations">Opérations échouées</string>
+    <string name="sync_conflicts">Conflits à examiner</string>
+    <string name="sync_no_pending">Tout est synchronisé sur ce téléphone.</string>
+    <string name="sync_op_create">Nouvel enfant : %1$s</string>
+    <string name="sync_op_update">Mise à jour : %1$s</string>
+    <string name="sync_retry">Réessayer</string>
+    <string name="sync_device_label">Cet appareil</string>
+    <string name="sync_error_offline">Aucune connexion Wi-Fi. La synchronisation reprendra lorsque le Wi-Fi sera disponible.</string>
+
+    <!-- Conflict review -->
+    <string name="conflict_title">Examiner le conflit</string>
+    <string name="conflict_subtitle">Ce dossier a été modifié sur le serveur pendant que le téléphone était hors ligne. Choisissez la bonne valeur pour chaque champ, puis renvoyez.</string>
+    <string name="conflict_local_version">Ce téléphone</string>
+    <string name="conflict_server_version">Serveur</string>
+    <string name="conflict_use_local">Utiliser la valeur de ce téléphone</string>
+    <string name="conflict_use_server">Utiliser la valeur du serveur</string>
+    <string name="conflict_resolve_submit">Renvoyer le dossier résolu</string>
+    <string name="conflict_unresolved_fields">Choisissez une valeur pour chaque champ en conflit avant de renvoyer.</string>
+    <string name="conflict_none">Aucun conflit à examiner.</string>
+
+    <!-- Language -->
+    <string name="language_title">Langue de l\'interface</string>
+    <string name="language_description">Choisissez la langue des menus, boutons et libellés. Les dossiers, biographies et lettres restent toujours en anglais.</string>
+    <string name="language_english">English</string>
+    <string name="language_french">Français</string>
+
+    <!-- Common -->
+    <string name="common_cancel">Annuler</string>
+    <string name="common_save">Enregistrer</string>
+    <string name="common_retry">Réessayer</string>
+    <string name="common_ok">OK</string>
+    <string name="common_sign_out">Se déconnecter</string>
+    <string name="common_settings">Paramètres</string>
+    <string name="common_loading">Chargement…</string>
+    <string name="common_unknown">Inconnu</string>
+</resources>
