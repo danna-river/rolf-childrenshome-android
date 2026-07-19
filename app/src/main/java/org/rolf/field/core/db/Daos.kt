@@ -37,6 +37,9 @@ interface ChildDao {
     @Query("SELECT COUNT(*) FROM children WHERE status = 'active'")
     fun observeActiveCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM children WHERE status = 'inactive'")
+    fun observeInactiveCount(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(child: ChildEntity)
 
@@ -121,8 +124,8 @@ interface OutboxDao {
     @Query("UPDATE outbox SET state = :state, attemptCount = attemptCount + 1, lastError = :error WHERE opId = :opId")
     suspend fun markAttempt(opId: String, state: String, error: String?)
 
-    @Query("UPDATE outbox SET state = 'PENDING', lastError = NULL WHERE opId = :opId")
-    suspend fun requeue(opId: String)
+    @Query("UPDATE outbox SET opId = :newOpId, state = 'PENDING', lastError = NULL WHERE opId = :opId")
+    suspend fun requeue(opId: String, newOpId: String)
 
     @Query("UPDATE outbox SET payloadJson = :payloadJson WHERE opId = :opId")
     suspend fun updatePayload(opId: String, payloadJson: String)
@@ -154,11 +157,125 @@ interface PendingMediaDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(media: PendingMediaEntity)
 
-    @Query("UPDATE pending_media SET state = :state, uploadedBytes = :uploadedBytes, uploadSessionId = :sessionId WHERE id = :id")
+    @Query("UPDATE pending_media SET state = :state, uploadedBytes = :uploadedBytes, uploadSessionId = :sessionId, lastError = NULL WHERE id = :id")
     suspend fun updateProgress(id: String, state: String, uploadedBytes: Long, sessionId: String?)
+
+    @Query("UPDATE pending_media SET state = 'FAILED', lastError = :error WHERE id = :id")
+    suspend fun markFailed(id: String, error: String?)
+
+    @Query("UPDATE pending_media SET state = 'QUEUED', uploadedBytes = 0, uploadSessionId = NULL, lastError = NULL WHERE id = :id")
+    suspend fun requeue(id: String)
 
     @Query("DELETE FROM pending_media WHERE id = :id")
     suspend fun delete(id: String)
+}
+
+@Dao
+interface IntakeDao {
+    @Query("SELECT * FROM intake_templates ORDER BY createdAtMillis DESC")
+    fun observeTemplates(): Flow<List<IntakeTemplateEntity>>
+
+    @Query("SELECT * FROM intake_questions ORDER BY sortOrder")
+    fun observeQuestions(): Flow<List<IntakeQuestionEntity>>
+
+    @Query("SELECT * FROM intake_answers WHERE childLocalId = :childLocalId")
+    fun observeAnswers(childLocalId: String): Flow<List<IntakeAnswerEntity>>
+
+    @Query("SELECT * FROM intake_answers WHERE childLocalId = :childLocalId")
+    suspend fun answersForChild(childLocalId: String): List<IntakeAnswerEntity>
+
+    @Query("SELECT * FROM intake_answers WHERE dirty = 1")
+    suspend fun dirtyAnswers(): List<IntakeAnswerEntity>
+
+    @Query("SELECT * FROM intake_answers WHERE localMediaId = :localMediaId")
+    suspend fun answersForLocalMedia(localMediaId: String): List<IntakeAnswerEntity>
+
+    @Query("SELECT * FROM intake_answers WHERE answerValue = :serverMediaId OR serverMediaId = :serverMediaId")
+    suspend fun answersForServerMedia(serverMediaId: String): List<IntakeAnswerEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTemplates(templates: List<IntakeTemplateEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertQuestions(questions: List<IntakeQuestionEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAnswers(answers: List<IntakeAnswerEntity>)
+
+    @Query("DELETE FROM intake_templates WHERE id NOT IN (:keepIds)")
+    suspend fun deleteTemplatesNotIn(keepIds: List<String>)
+
+    @Query("DELETE FROM intake_questions WHERE id NOT IN (:keepIds)")
+    suspend fun deleteQuestionsNotIn(keepIds: List<String>)
+
+    /** Replaces the template/question catalog with the latest server copy. */
+    @Transaction
+    suspend fun replaceCatalog(
+        templates: List<IntakeTemplateEntity>,
+        questions: List<IntakeQuestionEntity>,
+    ) {
+        upsertTemplates(templates)
+        upsertQuestions(questions)
+        deleteTemplatesNotIn(templates.map { it.id }.ifEmpty { listOf("") })
+        deleteQuestionsNotIn(questions.map { it.id }.ifEmpty { listOf("") })
+    }
+}
+
+@Dao
+interface ChildMediaDao {
+    @Query("SELECT * FROM child_media WHERE childServerId = :childServerId ORDER BY createdAtMillis DESC")
+    fun observeForChild(childServerId: String): Flow<List<ChildMediaEntity>>
+
+    @Query("SELECT * FROM child_media WHERE childServerId = :childServerId")
+    suspend fun forChild(childServerId: String): List<ChildMediaEntity>
+
+    @Query("SELECT * FROM child_media WHERE id = :id")
+    suspend fun getById(id: String): ChildMediaEntity?
+
+    @Query("SELECT * FROM child_media")
+    suspend fun getAll(): List<ChildMediaEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(media: ChildMediaEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(media: List<ChildMediaEntity>)
+
+    @Query("UPDATE child_media SET usageType = :usageType WHERE id = :id")
+    suspend fun updateUsage(id: String, usageType: String)
+
+    @Query("DELETE FROM child_media WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("DELETE FROM child_media WHERE id NOT IN (:keepIds)")
+    suspend fun deleteNotIn(keepIds: List<String>)
+}
+
+@Dao
+interface MediaOpDao {
+    @Query("SELECT * FROM media_ops ORDER BY seq")
+    fun observeAll(): Flow<List<MediaOpEntity>>
+
+    @Query("SELECT * FROM media_ops WHERE state = 'PENDING' ORDER BY seq")
+    suspend fun pendingInOrder(): List<MediaOpEntity>
+
+    @Query("SELECT * FROM media_ops WHERE mediaId = :mediaId")
+    suspend fun forMedia(mediaId: String): List<MediaOpEntity>
+
+    @Query("SELECT mediaId FROM media_ops WHERE opType = 'delete_media'")
+    suspend fun pendingDeleteMediaIds(): List<String>
+
+    @Insert
+    suspend fun insert(op: MediaOpEntity): Long
+
+    @Query("DELETE FROM media_ops WHERE opId = :opId")
+    suspend fun deleteByOpId(opId: String)
+
+    @Query("UPDATE media_ops SET state = 'FAILED', lastError = :error WHERE opId = :opId")
+    suspend fun markFailed(opId: String, error: String?)
+
+    @Query("UPDATE media_ops SET opId = :newOpId, state = 'PENDING', lastError = NULL WHERE opId = :opId")
+    suspend fun requeue(opId: String, newOpId: String)
 }
 
 @Dao

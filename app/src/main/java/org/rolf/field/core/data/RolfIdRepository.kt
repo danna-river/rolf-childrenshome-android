@@ -11,9 +11,8 @@ fun formatRolfId(isoCode: String, number: Int): String =
     "${isoCode.uppercase()}-${number.toString().padStart(4, '0')}"
 
 /**
- * Consumes reserved ROLF IDs from device-owned blocks. The phone only ever
- * increments inside a block the server granted it during bootstrap, so two
- * offline devices can never mint the same ID.
+ * Legacy helper for old device-owned ID blocks. New registrations keep a local
+ * UUID until the server assigns the official ROLF ID during sync.
  */
 class RolfIdRepository(private val dao: RolfIdBlockDao) {
 
@@ -28,9 +27,8 @@ class RolfIdRepository(private val dao: RolfIdBlockDao) {
     }
 
     /**
-     * Returns the next reserved ROLF ID for [isoCode] and advances the block,
-     * or null when every reserved ID is spent — the caller must then save the
-     * registration as a draft.
+     * Returns the next ID from a legacy reserved block and advances that block.
+     * Runtime registration no longer calls this path.
      */
     suspend fun consumeNext(isoCode: String): String? = mutex.withLock {
         val block = dao.currentBlock(isoCode) ?: return null

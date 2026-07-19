@@ -11,6 +11,7 @@ import org.rolf.field.core.db.PendingMediaEntity
 import org.rolf.field.core.model.MediaLimits
 import org.rolf.field.core.model.PendingMediaState
 import org.rolf.field.core.model.PendingMediaType
+import org.rolf.field.core.model.PendingMediaUsage
 import org.rolf.field.core.security.MediaCipher
 
 sealed interface QueueMediaResult {
@@ -50,6 +51,7 @@ class MediaRepository(
     suspend fun queueCapture(
         childLocalId: String,
         type: PendingMediaType,
+        usage: PendingMediaUsage,
         plainSizeBytes: Long,
         open: () -> InputStream,
     ): QueueMediaResult {
@@ -74,6 +76,7 @@ class MediaRepository(
             id = id,
             childLocalId = childLocalId,
             type = type.wire,
+            usageType = usage.wire,
             encryptedPath = target.absolutePath,
             sizeBytes = written,
             checksumSha256 = digest.digest().joinToString("") { "%02x".format(it) },
@@ -96,6 +99,12 @@ class MediaRepository(
         uploadedBytes: Long,
         sessionId: String?,
     ) = dao.updateProgress(id, state.name, uploadedBytes, sessionId)
+
+    /** Records a failure that needs staff attention (shown in the sync center). */
+    suspend fun markFailed(id: String, error: String?) = dao.markFailed(id, error)
+
+    /** Puts a failed upload back in the queue from byte zero. */
+    suspend fun retry(id: String) = dao.requeue(id)
 
     /**
      * Called after the server links the media to its child record: overwrite

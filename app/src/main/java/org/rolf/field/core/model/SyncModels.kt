@@ -46,6 +46,18 @@ enum class PendingMediaType(val wire: String) {
     VIDEO("video"),
 }
 
+/** What the uploaded file becomes on the child record (mobile media API `usage_type`). */
+enum class PendingMediaUsage(val wire: String) {
+    PROFILE_PICTURE("profile_picture"),
+    PROFILE_VIDEO("profile_video"),
+    LIBRARY("library");
+
+    companion object {
+        fun fromWire(value: String?): PendingMediaUsage =
+            entries.firstOrNull { it.wire == value } ?: LIBRARY
+    }
+}
+
 /** Media size limits shared with the web app, plus the local queue cap. */
 object MediaLimits {
     const val MAX_PHOTO_BYTES: Long = 15L * 1024 * 1024

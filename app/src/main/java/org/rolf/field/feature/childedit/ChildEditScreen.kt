@@ -1,18 +1,25 @@
 package org.rolf.field.feature.childedit
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,7 +33,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -39,17 +50,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
 import org.rolf.field.R
 import org.rolf.field.core.designsystem.FieldRow
 import org.rolf.field.core.designsystem.RolfColors
+import org.rolf.field.core.designsystem.RolfDatePickerField
 import org.rolf.field.core.designsystem.SectionCard
 import org.rolf.field.core.model.ChildStatus
 import org.rolf.field.core.model.PendingMediaType
 import org.rolf.field.core.model.Subject
+import org.rolf.field.feature.media.copyUriToCacheFile
+import org.rolf.field.feature.media.newCaptureFile
+import org.rolf.field.feature.media.rememberCameraGate
 import org.rolf.field.feature.nav.appContainer
 
 /**
@@ -69,12 +84,43 @@ fun ChildEditScreen(
         factory = ChildEditViewModel.factory(container, localId),
     )
     val state by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showDiscardDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.done) {
         if (state.done) onDone()
     }
 
+    // Backing out with unsaved edits (system back or the top-bar arrow) asks
+    // for confirmation instead of silently dropping the changes.
+    fun requestExit() {
+        if (state.hasUnsavedChanges) showDiscardDialog = true else onDone()
+    }
+    BackHandler(enabled = state.hasUnsavedChanges) { showDiscardDialog = true }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.edit_discard_title)) },
+            text = { Text(stringResource(R.string.edit_discard_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDiscardDialog = false
+                    onDone()
+                }) {
+                    Text(stringResource(R.string.edit_discard_confirm), color = RolfColors.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.edit_keep_editing))
+                }
+            },
+        )
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -87,7 +133,7 @@ fun ChildEditScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onDone) {
+                    IconButton(onClick = ::requestExit) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.edit_cancel),
@@ -100,6 +146,26 @@ fun ChildEditScreen(
                     navigationIconContentColor = RolfColors.Ice,
                 ),
             )
+        },
+        bottomBar = {
+            // Docked save bar for edits: the button stays visible however far
+            // the form scrolls. The wizard keeps its own step controls.
+            if (!state.isNew) {
+                Surface(shadowElevation = 8.dp) {
+                    Button(
+                        onClick = viewModel::save,
+                        enabled = !state.saving,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    ) {
+                        Text(
+                            if (state.saving) stringResource(R.string.register_saving)
+                            else stringResource(R.string.edit_save_changes),
+                        )
+                    }
+                }
+            }
         },
     ) { padding ->
         Column(
@@ -115,7 +181,7 @@ fun ChildEditScreen(
                 when (state.step) {
                     EditStep.BASIC -> BasicInfoSection(state, viewModel)
                     EditStep.ABOUT -> AboutSection(state, viewModel)
-                    EditStep.MEDIA -> MediaSection(state, viewModel)
+                    EditStep.MEDIA -> MediaSection(state, viewModel, snackbarHostState)
                     EditStep.REVIEW -> ReviewSection(state)
                 }
                 ValidationAndErrors(state)
@@ -124,18 +190,9 @@ fun ChildEditScreen(
                 BasicInfoSection(state, viewModel)
                 AboutSection(state, viewModel)
                 StatusSection(state, viewModel)
-                MediaSection(state, viewModel)
+                MediaSection(state, viewModel, snackbarHostState)
+                LibrarySection(state, viewModel, snackbarHostState)
                 ValidationAndErrors(state)
-                Button(
-                    onClick = viewModel::save,
-                    enabled = !state.saving,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        if (state.saving) stringResource(R.string.register_saving)
-                        else stringResource(R.string.edit_save_changes),
-                    )
-                }
             }
         }
     }
@@ -173,6 +230,42 @@ private fun WizardHeader(state: ChildEditUiState) {
     }
 }
 
+/** Whole years between an ISO date and today, like the web form's calcAge. */
+fun yearsSince(isoDate: String, nowEpochMillis: Long = System.currentTimeMillis()): Int? {
+    val (year, month, day) = parseIsoDate(isoDate) ?: return null
+    val now = java.util.Calendar.getInstance().apply { timeInMillis = nowEpochMillis }
+    var years = now.get(java.util.Calendar.YEAR) - year
+    val beforeAnniversary =
+        now.get(java.util.Calendar.MONTH) + 1 < month ||
+            (now.get(java.util.Calendar.MONTH) + 1 == month &&
+                now.get(java.util.Calendar.DAY_OF_MONTH) < day)
+    if (beforeAnniversary) years -= 1
+    return years.coerceAtLeast(0)
+}
+
+/** Sky-blue inline badge like the web form's calculated-age chip. */
+@Composable
+private fun CalculatedBadge(value: String, label: String) {
+    Row(
+        modifier = Modifier
+            .background(RolfColors.Sky.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = RolfColors.Navy,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = RolfColors.Navy.copy(alpha = 0.5f),
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BasicInfoSection(state: ChildEditUiState, viewModel: ChildEditViewModel) {
@@ -192,24 +285,34 @@ private fun BasicInfoSection(state: ChildEditUiState, viewModel: ChildEditViewMo
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = state.birthDateText,
-            onValueChange = viewModel::setBirthDateText,
-            label = { Text(stringResource(R.string.register_date_of_birth)) },
-            placeholder = { Text("YYYY-MM-DD") },
-            singleLine = true,
+        RolfDatePickerField(
+            label = stringResource(R.string.register_date_of_birth),
+            isoDate = state.birthDateText,
+            onDateSelected = viewModel::setBirthDateText,
             isError = state.birthDateText.isNotBlank() && parseIsoDate(state.birthDateText) == null,
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedTextField(
-            value = state.dateJoinedText,
-            onValueChange = viewModel::setDateJoinedText,
-            label = { Text(stringResource(R.string.register_date_joined_home)) },
-            placeholder = { Text("YYYY-MM-DD") },
-            singleLine = true,
+        yearsSince(state.birthDateText)?.let { age ->
+            CalculatedBadge(
+                value = age.toString(),
+                label = stringResource(R.string.register_years_old),
+            )
+        }
+        RolfDatePickerField(
+            label = stringResource(R.string.register_date_joined_home),
+            isoDate = state.dateJoinedText,
+            onDateSelected = viewModel::setDateJoinedText,
             isError = state.dateJoinedText.isNotBlank() && parseIsoDate(state.dateJoinedText) == null,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (!state.isNew) {
+            yearsSince(state.dateJoinedText)?.let { years ->
+                CalculatedBadge(
+                    value = years.toString(),
+                    label = stringResource(R.string.edit_years_in_home),
+                )
+            }
+        }
         CountryDropdown(state, viewModel)
         RolfIdInfo(state)
     }
@@ -266,26 +369,26 @@ private fun RolfIdInfo(state: ChildEditUiState) {
         return
     }
     if (state.fields.country.isBlank()) return
-    val remaining = state.idsRemaining
-    if (remaining != null && remaining <= 0) {
-        Text(
-            text = stringResource(R.string.register_id_block_exhausted),
-            style = MaterialTheme.typography.bodySmall,
-            color = RolfColors.Warning,
-        )
-    } else {
-        Text(
-            text = stringResource(R.string.register_id_from_block),
-            style = MaterialTheme.typography.bodySmall,
-            color = RolfColors.TextMuted,
-        )
-    }
+    Text(
+        text = stringResource(R.string.register_id_assigned_on_sync),
+        style = MaterialTheme.typography.bodySmall,
+        color = RolfColors.TextMuted,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AboutSection(state: ChildEditUiState, viewModel: ChildEditViewModel) {
     SectionCard(title = stringResource(R.string.edit_about_them)) {
+        Text(
+            text = stringResource(R.string.register_english_only_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = RolfColors.Warning,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(RolfColors.WarningContainer, RoundedCornerShape(8.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        )
         OutlinedTextField(
             value = state.fields.careerAspiration,
             onValueChange = { value -> viewModel.updateFields { it.copy(careerAspiration = value) } },
@@ -294,20 +397,12 @@ private fun AboutSection(state: ChildEditUiState, viewModel: ChildEditViewModel)
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        SubjectDropdown(state, viewModel)
+        SubjectChips(state, viewModel)
         OutlinedTextField(
             value = state.fields.hobby,
             onValueChange = { value -> viewModel.updateFields { it.copy(hobby = value) } },
             label = { Text(stringResource(R.string.register_hobbies)) },
             placeholder = { Text(stringResource(R.string.register_hobbies_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = state.fields.bio,
-            onValueChange = { value -> viewModel.updateFields { it.copy(bio = value) } },
-            label = { Text(stringResource(R.string.register_short_bio)) },
-            placeholder = { Text(stringResource(R.string.register_bio_placeholder)) },
-            minLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -321,10 +416,14 @@ private fun AboutSection(state: ChildEditUiState, viewModel: ChildEditViewModel)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Favorite subject as a wrapping grid of choices, like the web form's button
+ * grid. Choosing Other opens a free-text field; the stored value stays in
+ * English (the wire value) while chip labels follow the UI language.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SubjectDropdown(state: ChildEditUiState, viewModel: ChildEditViewModel) {
-    var expanded by remember { mutableStateOf(false) }
+private fun SubjectChips(state: ChildEditUiState, viewModel: ChildEditViewModel) {
     val labels = mapOf(
         Subject.MATH to stringResource(R.string.subject_math),
         Subject.LANGUAGE to stringResource(R.string.subject_language),
@@ -334,32 +433,45 @@ private fun SubjectDropdown(state: ChildEditUiState, viewModel: ChildEditViewMod
         Subject.MUSIC to stringResource(R.string.subject_music),
         Subject.ART to stringResource(R.string.subject_art),
         Subject.HISTORY to stringResource(R.string.subject_history),
-        Subject.OTHER to stringResource(R.string.subject_other),
     )
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = state.fields.favoriteSubject,
-            onValueChange = { value -> viewModel.updateFields { it.copy(favoriteSubject = value) } },
-            label = { Text(stringResource(R.string.register_favorite_subject)) },
-            placeholder = { Text(stringResource(R.string.register_custom_subject_placeholder)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(),
+    val presets = Subject.entries.filter { it != Subject.OTHER }
+    val current = state.fields.favoriteSubject
+    val isOther = current.isNotEmpty() && presets.none { it.wire == current }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = stringResource(R.string.register_favorite_subject),
+            style = MaterialTheme.typography.labelLarge,
+            color = RolfColors.Navy,
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            Subject.entries.forEach { subject ->
-                DropdownMenuItem(
-                    text = { Text(labels.getValue(subject)) },
-                    onClick = {
-                        // Stored value stays in English (the wire value); the
-                        // menu label follows the UI language.
-                        viewModel.updateFields { it.copy(favoriteSubject = subject.wire) }
-                        expanded = false
-                    },
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            presets.forEach { subject ->
+                FilterChip(
+                    selected = current == subject.wire,
+                    onClick = { viewModel.updateFields { it.copy(favoriteSubject = subject.wire) } },
+                    label = { Text(labels.getValue(subject)) },
                 )
             }
+            FilterChip(
+                selected = isOther,
+                // The single space marks "Other chosen, text pending" like the web.
+                onClick = { viewModel.updateFields { it.copy(favoriteSubject = " ") } },
+                label = { Text(stringResource(R.string.subject_other)) },
+            )
+        }
+        if (isOther) {
+            OutlinedTextField(
+                value = current.trim(),
+                onValueChange = { value ->
+                    viewModel.updateFields { it.copy(favoriteSubject = value.ifBlank { " " }) }
+                },
+                placeholder = { Text(stringResource(R.string.register_custom_subject_placeholder)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -390,19 +502,16 @@ private fun StatusSection(state: ChildEditUiState, viewModel: ChildEditViewModel
 }
 
 @Composable
-private fun MediaSection(state: ChildEditUiState, viewModel: ChildEditViewModel) {
+private fun MediaSection(
+    state: ChildEditUiState,
+    viewModel: ChildEditViewModel,
+    snackbarHostState: SnackbarHostState,
+) {
     val context = LocalContext.current
+    val withCameraPermission = rememberCameraGate(snackbarHostState)
 
-    fun captureFile(prefix: String, extension: String): Pair<File, Uri> {
-        val dir = File(context.cacheDir, "capture").apply { mkdirs() }
-        val file = File(dir, "$prefix-${System.currentTimeMillis()}.$extension")
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file,
-        )
-        return file to uri
-    }
+    fun captureFile(prefix: String, extension: String): Pair<File, Uri> =
+        newCaptureFile(context, prefix, extension)
 
     var pendingPhotoFile by remember { mutableStateOf<File?>(null) }
     var pendingVideoFile by remember { mutableStateOf<File?>(null) }
@@ -427,6 +536,18 @@ private fun MediaSection(state: ChildEditUiState, viewModel: ChildEditViewModel)
             file?.delete()
         }
     }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        uri?.let { copyUriToCacheFile(context, it, "gallery-photo", "jpg") }
+            ?.let { viewModel.attachCapture(PendingMediaType.PHOTO, it) }
+    }
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        uri?.let { copyUriToCacheFile(context, it, "gallery-video", "mp4") }
+            ?.let { viewModel.attachCapture(PendingMediaType.VIDEO, it) }
+    }
 
     SectionCard(title = stringResource(R.string.edit_photo_video)) {
         Text(
@@ -447,14 +568,23 @@ private fun MediaSection(state: ChildEditUiState, viewModel: ChildEditViewModel)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
-                val (file, uri) = captureFile("photo", "jpg")
-                pendingPhotoFile = file
-                photoLauncher.launch(uri)
+                withCameraPermission {
+                    val (file, uri) = captureFile("photo", "jpg")
+                    pendingPhotoFile = file
+                    photoLauncher.launch(uri)
+                }
             }) {
                 Text(
                     if (state.capturedPhoto == null) stringResource(R.string.media_take_photo)
                     else stringResource(R.string.media_retake_photo),
                 )
+            }
+            OutlinedButton(onClick = {
+                photoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            }) {
+                Text(stringResource(R.string.media_upload_photo))
             }
             if (state.capturedPhoto != null) {
                 OutlinedButton(onClick = { viewModel.removeCapture(PendingMediaType.PHOTO) }) {
@@ -482,11 +612,20 @@ private fun MediaSection(state: ChildEditUiState, viewModel: ChildEditViewModel)
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
-                val (file, uri) = captureFile("video", "mp4")
-                pendingVideoFile = file
-                videoLauncher.launch(uri)
+                withCameraPermission {
+                    val (file, uri) = captureFile("video", "mp4")
+                    pendingVideoFile = file
+                    videoLauncher.launch(uri)
+                }
             }) {
                 Text(stringResource(R.string.media_record_video))
+            }
+            OutlinedButton(onClick = {
+                videoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                )
+            }) {
+                Text(stringResource(R.string.media_upload_video))
             }
             if (state.capturedVideo != null) {
                 OutlinedButton(onClick = { viewModel.removeCapture(PendingMediaType.VIDEO) }) {
@@ -504,6 +643,116 @@ private fun MediaSection(state: ChildEditUiState, viewModel: ChildEditViewModel)
     }
 }
 
+/**
+ * Extra photos/videos for the child's media library (edit mode only, like the
+ * web edit form's library portfolio). Captures queue offline and upload with
+ * usage_type "library" once the record syncs.
+ */
+@Composable
+private fun LibrarySection(
+    state: ChildEditUiState,
+    viewModel: ChildEditViewModel,
+    snackbarHostState: SnackbarHostState,
+) {
+    val context = LocalContext.current
+    val withCameraPermission = rememberCameraGate(snackbarHostState)
+
+    fun captureFile(prefix: String, extension: String): Pair<File, Uri> =
+        newCaptureFile(context, prefix, extension)
+
+    var pendingPhotoFile by remember { mutableStateOf<File?>(null) }
+    var pendingVideoFile by remember { mutableStateOf<File?>(null) }
+
+    val photoLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { success ->
+        val file = pendingPhotoFile
+        if (success && file != null && file.exists()) {
+            viewModel.attachLibraryCapture(PendingMediaType.PHOTO, file)
+        } else {
+            file?.delete()
+        }
+    }
+    val videoLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CaptureVideo(),
+    ) { success ->
+        val file = pendingVideoFile
+        if (success && file != null && file.exists()) {
+            viewModel.attachLibraryCapture(PendingMediaType.VIDEO, file)
+        } else {
+            file?.delete()
+        }
+    }
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        uri?.let { copyUriToCacheFile(context, it, "library-gallery-photo", "jpg") }
+            ?.let { viewModel.attachLibraryCapture(PendingMediaType.PHOTO, it) }
+    }
+    val videoPickerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        uri?.let { copyUriToCacheFile(context, it, "library-gallery-video", "mp4") }
+            ?.let { viewModel.attachLibraryCapture(PendingMediaType.VIDEO, it) }
+    }
+
+    SectionCard(title = stringResource(R.string.edit_media_library)) {
+        Text(
+            text = stringResource(R.string.edit_media_library_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = RolfColors.TextMuted,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                withCameraPermission {
+                    val (file, uri) = captureFile("library-photo", "jpg")
+                    pendingPhotoFile = file
+                    photoLauncher.launch(uri)
+                }
+            }) {
+                Text(stringResource(R.string.media_take_photo))
+            }
+            OutlinedButton(onClick = {
+                withCameraPermission {
+                    val (file, uri) = captureFile("library-video", "mp4")
+                    pendingVideoFile = file
+                    videoLauncher.launch(uri)
+                }
+            }) {
+                Text(stringResource(R.string.media_record_video))
+            }
+            OutlinedButton(onClick = {
+                photoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            }) {
+                Text(stringResource(R.string.media_upload_photo))
+            }
+            OutlinedButton(onClick = {
+                videoPickerLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                )
+            }) {
+                Text(stringResource(R.string.media_upload_video))
+            }
+        }
+        state.capturedLibrary.forEach { capture ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "${capture.type.wire} · ${capture.sizeBytes / 1024} KB",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                OutlinedButton(onClick = { viewModel.removeLibraryCapture(capture) }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ReviewSection(state: ChildEditUiState) {
     val none = stringResource(R.string.register_review_none)
@@ -517,12 +766,20 @@ private fun ReviewSection(state: ChildEditUiState) {
             value = state.birthDateText.ifBlank { none },
         )
         FieldRow(
+            label = stringResource(R.string.register_review_calculated_age),
+            value = yearsSince(state.birthDateText)?.toString() ?: none,
+        )
+        FieldRow(
             label = stringResource(R.string.register_review_date_joined),
             value = state.dateJoinedText.ifBlank { none },
         )
         FieldRow(
             label = stringResource(R.string.register_review_country),
             value = state.fields.country.ifBlank { none },
+        )
+        FieldRow(
+            label = stringResource(R.string.register_review_rolf_id),
+            value = state.rolfId ?: stringResource(R.string.register_id_assigned_on_sync),
         )
         FieldRow(
             label = stringResource(R.string.register_review_career),
@@ -535,10 +792,6 @@ private fun ReviewSection(state: ChildEditUiState) {
         FieldRow(
             label = stringResource(R.string.register_review_hobbies),
             value = state.fields.hobby.ifBlank { none },
-        )
-        FieldRow(
-            label = stringResource(R.string.register_review_bio),
-            value = state.fields.bio.ifBlank { none },
         )
         FieldRow(
             label = stringResource(R.string.register_review_photo),
@@ -556,13 +809,6 @@ private fun ReviewSection(state: ChildEditUiState) {
                 none
             },
         )
-        if ((state.idsRemaining ?: 1) <= 0) {
-            Text(
-                text = stringResource(R.string.register_id_block_exhausted),
-                style = MaterialTheme.typography.bodySmall,
-                color = RolfColors.Warning,
-            )
-        }
     }
 }
 

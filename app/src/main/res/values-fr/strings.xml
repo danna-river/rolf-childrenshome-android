@@ -38,7 +38,7 @@
     <string name="registry_total_children">Total des enfants</string>
     <string name="registry_active">Actif</string>
     <string name="registry_inactive">Inactif</string>
-    <string name="registry_countries">Pays</string>
+    <string name="registry_countries_list">Pays : %1$s</string>
     <string name="registry_search_placeholder">Rechercher par nom ou ID ROLF…</string>
     <string name="registry_no_children">Aucun enfant trouvé</string>
     <string name="registry_no_children_help">Modifiez la recherche ou les filtres pour afficher des dossiers.</string>
@@ -49,6 +49,30 @@
     <string name="registry_draft_badge">Brouillon</string>
     <string name="registry_cache_fresh">Registre mis à jour %1$s</string>
     <string name="registry_cache_never">Le registre n\'a jamais été synchronisé sur ce téléphone</string>
+    <string name="registry_filters">Filtres</string>
+    <string name="registry_showing">Affichage de %1$d %2$s</string>
+    <string name="registry_showing_all">Affichage de tous les %1$d %2$s</string>
+
+    <!-- Registry filters (copy matches the web toolbar fr.ts) -->
+    <string name="filter_all">Tous</string>
+    <string name="filter_unknown">Inconnu</string>
+    <string name="filter_status">Statut</string>
+    <string name="filter_country">Pays</string>
+    <string name="filter_year_joined">Année d\'arrivée</string>
+    <string name="filter_last_updated">Dernière mise à jour</string>
+    <string name="filter_last_7_days">7 derniers jours</string>
+    <string name="filter_last_30_days">30 derniers jours</string>
+    <string name="filter_last_6_months">6 derniers mois</string>
+    <string name="filter_over_year_ago">Il y a plus d\'un an</string>
+    <string name="filter_sort">Trier</string>
+    <string name="filter_name_asc">Nom A-Z</string>
+    <string name="filter_name_desc">Nom Z-A</string>
+    <string name="filter_youngest">Plus jeune</string>
+    <string name="filter_oldest">Plus âgé</string>
+    <string name="filter_id_asc">ID ↑</string>
+    <string name="filter_id_desc">ID ↓</string>
+    <string name="filter_recently_updated">Mis à jour récemment</string>
+    <string name="filter_least_recently_updated">Mis à jour le moins récemment</string>
 
     <!-- Child card / profile -->
     <string name="child_unnamed">Sans nom</string>
@@ -74,6 +98,7 @@
     <string name="child_status">Statut</string>
     <string name="child_status_active">Actif</string>
     <string name="child_status_inactive">Inactif</string>
+    <string name="child_media_queued">%1$d fichier(s) capturé(s) sur ce téléphone en attente de téléversement.</string>
 
     <!-- Register new child -->
     <string name="register_title">Enregistrer un nouvel enfant</string>
@@ -94,18 +119,15 @@
     <string name="register_rolf_id">ID ROLF</string>
     <string name="register_years_old">ans</string>
     <string name="register_select_country">Sélectionnez un pays actif…</string>
-    <string name="register_id_from_block">Attribué à partir du bloc d\'identifiants réservé de ce téléphone.</string>
-    <string name="register_id_block_exhausted">Aucun ID ROLF réservé ne reste pour ce pays. L\'enregistrement sera conservé comme brouillon et finalisé lorsque le téléphone se reconnectera.</string>
+    <string name="register_id_assigned_on_sync">Attribué par le registre web lors de la synchronisation de cet enregistrement.</string>
     <string name="register_career_question">Que veux-tu devenir quand tu seras grand(e) ? *</string>
     <string name="register_favorite_subject">Matière préférée *</string>
     <string name="register_hobbies">Loisirs *</string>
     <string name="register_internal_notes">Notes internes (facultatif)</string>
-    <string name="register_short_bio">Courte bio (facultatif)</string>
     <string name="register_career_placeholder">p. ex. médecin, enseignant, ingénieur…</string>
     <string name="register_custom_subject_placeholder">Saisissez les détails de la matière…</string>
     <string name="register_hobbies_placeholder">Description des loisirs…</string>
     <string name="register_notes_placeholder">Notes internes réservées au personnel, p. ex. trouvé sans famille; vit dans un foyer monoparental. Jamais affichées aux donateurs ni utilisées dans la bio.</string>
-    <string name="register_bio_placeholder">Une courte description de cet enfant…</string>
     <string name="register_english_only_help">Veuillez remplir ce champ en anglais. Les informations enregistrées du profil de l\'enfant sont stockées en anglais pour les communications avec les donateurs et la génération des biographies.</string>
     <string name="register_media_limit">Taille maximale : 15 Mo pour les photos, 50 Mo pour les vidéos.</string>
     <string name="register_profile_photo">Photo de profil</string>
@@ -119,14 +141,12 @@
     <string name="register_review_career">Objectif professionnel</string>
     <string name="register_review_subject">Matière préférée</string>
     <string name="register_review_hobbies">Résumé des loisirs</string>
-    <string name="register_review_bio">Texte de la bio</string>
     <string name="register_review_photo">Photo de profil</string>
     <string name="register_review_video">Vidéos</string>
     <string name="register_review_file_captured">✓ Fichier capturé</string>
     <string name="register_review_none">Aucun</string>
     <string name="register_required_error">Tous les champs marqués d\'un * sont obligatoires avant d\'enregistrer les mises à jour.</string>
     <string name="register_saved_offline">Enregistré sur ce téléphone. Le dossier sera téléversé lors de la prochaine synchronisation Wi-Fi.</string>
-    <string name="register_saved_draft">Enregistré comme brouillon local sans ID ROLF.</string>
 
     <!-- Edit child -->
     <string name="edit_header">Modification du dossier de profil</string>
@@ -141,6 +161,8 @@
     <string name="edit_id_help_staff">Les comptes du personnel ne peuvent pas modifier les codes uniques du registre. Pour changer cet identifiant, contactez un administrateur.</string>
     <string name="edit_inactive_help">Veuillez documenter clairement dans les notes ci-dessous pourquoi ce profil passe au statut inactif.</string>
     <string name="edit_years_in_home">ans au foyer</string>
+    <string name="edit_media_library">Bibliothèque de médias</string>
+    <string name="edit_media_library_help">Photos et vidéos supplémentaires pour la bibliothèque de cet enfant. Elles restent chiffrées sur ce téléphone et seront téléversées lors de la prochaine synchronisation.</string>
     <string name="edit_save_changes">Enregistrer les modifications</string>
     <string name="edit_saved_offline">Modifications enregistrées sur ce téléphone. Elles seront téléversées lors de la prochaine synchronisation Wi-Fi.</string>
 
@@ -159,6 +181,8 @@
     <string name="media_take_photo">Prendre une photo</string>
     <string name="media_retake_photo">Reprendre la photo</string>
     <string name="media_record_video">Enregistrer une vidéo</string>
+    <string name="media_upload_photo">Téléverser une photo</string>
+    <string name="media_upload_video">Téléverser une vidéo</string>
     <string name="media_remove_photo">Supprimer la photo</string>
     <string name="media_remove_video">Supprimer la vidéo</string>
     <string name="media_photo_too_large">La photo doit faire moins de %1$d Mo.</string>
@@ -167,13 +191,82 @@
     <string name="media_existing_photo">Photo existante au dossier - sélectionnez ci-dessous pour la remplacer.</string>
     <string name="media_storage_full">Il ne reste pas assez d\'espace pour les médias en attente sur ce téléphone. Synchronisez en Wi-Fi pour libérer de l\'espace avant de capturer davantage.</string>
     <string name="media_encrypted_note">Les fichiers capturés sont chiffrés sur ce téléphone jusqu\'à la fin de leur téléversement.</string>
+    <string name="media_camera_permission_denied">L\'accès à l\'appareil photo est nécessaire pour prendre des photos et enregistrer des vidéos.</string>
+    <string name="media_open_settings">Paramètres</string>
+
+    <!-- Formulaires d'admission (profil enfant), textes alignés sur les clés web children.intake.*. -->
+    <string name="intake_title">Formulaires d\'admission</string>
+    <string name="intake_latest_completed">Terminé</string>
+    <string name="intake_latest_pending">À vérifier</string>
+    <string name="intake_empty">Aucun formulaire d\'admission historique ne correspond au profil de cet enfant ou aux règles régionales d\'arrivée.</string>
+    <string name="intake_choose_form">-- Choisir un formulaire d\'admission --</string>
+    <string name="intake_latest_badge">Dernier</string>
+    <string name="intake_completed">Terminé ✓</string>
+    <string name="intake_pending">En attente</string>
+    <string name="intake_answered_count">Réponses : %1$d/%2$d</string>
+    <string name="intake_locked">Verrouillé</string>
+    <string name="intake_unlock_field">Déverrouiller le champ pour modification</string>
+    <string name="intake_select_help">Veuillez sélectionner une fiche d\'admission dans le menu déroulant ci-dessus pour voir ou saisir les réponses.</string>
+    <string name="intake_required">(Obligatoire)</string>
+    <string name="intake_choose_option">-- Choisir une option --</string>
+    <string name="intake_yes">Oui</string>
+    <string name="intake_no">Non</string>
+    <string name="intake_placeholder">Saisissez une réponse en anglais (%1$s)…</string>
+    <string name="intake_english_only">Veuillez saisir les réponses d\'admission en anglais.</string>
+    <string name="intake_digits_only">Veuillez saisir uniquement des chiffres.</string>
+    <string name="intake_prev">← Préc. 8</string>
+    <string name="intake_next">Suiv. 8 →</string>
+    <string name="intake_page_of">Page %1$d sur %2$d</string>
+    <string name="intake_numeric_error">Enregistrement impossible : les champs numériques contiennent du texte invalide.</string>
+    <string name="intake_saved">Les réponses d\'admission ont été enregistrées et consignées.</string>
+    <string name="intake_saving">Enregistrement…</string>
+    <string name="intake_save">Enregistrer les choix</string>
+    <string name="intake_unauthorized">Votre compte ne peut pas gérer les dossiers du pays de cet enfant.</string>
+    <string name="intake_profile_photo_note">L\'enregistrement de cette photo la définit comme photo de profil de l\'enfant.</string>
+    <string name="intake_profile_video_note">L\'enregistrement de cette vidéo la définit comme vidéo de profil de l\'enfant.</string>
+    <string name="intake_prefilled_photo">Prérempli avec la photo de profil téléversée le %1$s. Supprimez-la pour en téléverser une autre.</string>
+    <string name="intake_prefilled_video">Prérempli avec la vidéo de profil téléversée le %1$s. Supprimez-la pour en téléverser une autre.</string>
+    <string name="intake_media_locked_body">Une réponse a déjà été soumise pour ce champ.</string>
+    <string name="intake_media_locked_hint">Pour remplacer ce fichier, supprimez-le d\'abord de la bibliothèque de médias de l\'enfant.</string>
+    <string name="intake_media_attached">Fichier joint — il sera téléversé lors de la prochaine synchronisation.</string>
+    <string name="intake_remove">Retirer</string>
+
+    <!-- Bibliothèque de médias de l'enfant (profil), alignée sur le LibraryViewer web. -->
+    <string name="library_title">Bibliothèque de médias (%1$d)</string>
+    <string name="library_photos">Photos</string>
+    <string name="library_videos">Vidéos</string>
+    <string name="library_profile_badge">Média de profil actuel</string>
+    <string name="library_current_profile_picture">Photo de profil actuelle</string>
+    <string name="library_current_profile_video">Vidéo de profil actuelle</string>
+    <string name="library_set_profile_picture">Définir comme photo de profil</string>
+    <string name="library_set_profile_video">Définir comme vidéo de profil</string>
+    <string name="library_delete">Supprimer</string>
+    <string name="library_delete_confirm_title">Supprimer ce fichier ?</string>
+    <string name="library_delete_confirm_body">Le fichier sera retiré de la bibliothèque de l\'enfant et les réponses d\'admission qui l\'utilisent seront effacées. S\'il s\'agit de la photo ou de la vidéo de profil actuelle, elle sera également retirée.</string>
+    <string name="library_queued_note">Les modifications de la bibliothèque seront téléversées lors de la prochaine synchronisation.</string>
+    <string name="library_error">Cette action n\'est pas autorisée pour ce média.</string>
+
+    <string name="sync_library_changes">Modifications de la bibliothèque</string>
+    <string name="sync_media_op_assign">Définir comme profil · %1$s</string>
+    <string name="sync_media_op_delete">Suppression de fichier · %1$s</string>
+
+    <string name="edit_discard_title">Abandonner les modifications ?</string>
+    <string name="edit_discard_body">Vous avez des modifications non enregistrées. Si vous revenez en arrière maintenant, elles seront perdues.</string>
+    <string name="edit_discard_confirm">Abandonner</string>
+    <string name="edit_keep_editing">Continuer la modification</string>
+
+    <string name="registry_missing_fields">Champs manquants</string>
+    <string name="filter_adults">Actifs 18+</string>
+    <string name="child_view_only">Consultation seule — cet enfant est en dehors de vos pays attribués.</string>
+    <string name="common_close">Fermer</string>
 
     <!-- Sync center -->
     <string name="sync_title">Centre de synchronisation</string>
     <string name="sync_subtitle">Travail en attente sur ce téléphone</string>
     <string name="sync_now">Synchroniser maintenant</string>
-    <string name="sync_wifi_only_note">La synchronisation s\'exécute uniquement en Wi-Fi. Le travail en attente réessaie automatiquement en arrière-plan.</string>
+    <string name="sync_wifi_only_note">La synchronisation automatique en arrière-plan s\'exécute en Wi-Fi. Synchroniser maintenant s\'exécute immédiatement pour les tests.</string>
     <string name="sync_running">Synchronisation…</string>
+    <string name="sync_sign_in_online">Se connecter en ligne</string>
     <string name="sync_last_success">Dernière synchronisation réussie : %1$s</string>
     <string name="sync_never">Ce téléphone n\'a jamais été synchronisé.</string>
     <string name="sync_queued_operations">Opérations en attente</string>
@@ -181,14 +274,13 @@
     <string name="sync_media_progress">%1$s sur %2$s téléversés</string>
     <string name="sync_storage_use">Stockage des médias en attente</string>
     <string name="sync_storage_detail">%1$s sur %2$s utilisés</string>
-    <string name="sync_ids_remaining">ID ROLF réservés restants</string>
-    <string name="sync_ids_remaining_country">%1$s : %2$d restants</string>
     <string name="sync_failed_operations">Opérations échouées</string>
     <string name="sync_conflicts">Conflits à examiner</string>
     <string name="sync_no_pending">Tout est synchronisé sur ce téléphone.</string>
     <string name="sync_op_create">Nouvel enfant : %1$s</string>
     <string name="sync_op_update">Mise à jour : %1$s</string>
     <string name="sync_retry">Réessayer</string>
+    <string name="sync_discard_media">Abandonner</string>
     <string name="sync_device_label">Cet appareil</string>
     <string name="sync_error_offline">Aucune connexion Wi-Fi. La synchronisation reprendra lorsque le Wi-Fi sera disponible.</string>
 

@@ -21,10 +21,10 @@ enum class ChildSyncState {
     /** Local edits are queued in the outbox. */
     PENDING_SYNC,
 
-    /** Created offline; has a reserved ROLF ID but no server row yet. */
+    /** Created offline; the server will assign a ROLF ID during sync. */
     PENDING_CREATE,
 
-    /** Created offline with no reserved ID left; cannot finalize until online. */
+    /** Legacy state from older builds; edited drafts are converted to pending creates. */
     DRAFT,
 
     /** A queued operation hit a server-side version conflict. */
@@ -62,12 +62,18 @@ data class Child(
     val serverId: String?,
     val rolfId: String?,
     val fields: ChildFields,
+    /** Server-computed completeness flag behind the web "Missing Fields" badge. */
+    val profileComplete: Boolean = false,
     val photoThumbPath: String?,
     val syncVersion: Long,
     val syncState: ChildSyncState,
     val updatedAt: Long,
 ) {
     val displayName: String get() = fields.displayName
+
+    /** Web parity: inactive records never flag missing fields. */
+    val hasMissingFields: Boolean
+        get() = fields.status == ChildStatus.ACTIVE.wire && !profileComplete
 
     /** Age from the recorded birth date, matching the web registry's display. */
     fun ageYears(nowEpochMillis: Long = System.currentTimeMillis()): Int? {

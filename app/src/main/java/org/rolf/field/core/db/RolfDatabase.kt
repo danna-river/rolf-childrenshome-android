@@ -17,8 +17,13 @@ import androidx.room.RoomDatabase
         OutboxEntity::class,
         PendingMediaEntity::class,
         ConflictEntity::class,
+        IntakeTemplateEntity::class,
+        IntakeQuestionEntity::class,
+        IntakeAnswerEntity::class,
+        ChildMediaEntity::class,
+        MediaOpEntity::class,
     ],
-    version = 1,
+    version = 4,
     exportSchema = true,
 )
 abstract class RolfDatabase : RoomDatabase() {
@@ -28,6 +33,9 @@ abstract class RolfDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
     abstract fun pendingMediaDao(): PendingMediaDao
     abstract fun conflictDao(): ConflictDao
+    abstract fun intakeDao(): IntakeDao
+    abstract fun childMediaDao(): ChildMediaDao
+    abstract fun mediaOpDao(): MediaOpDao
 
     companion object {
         fun build(context: Context): RolfDatabase =

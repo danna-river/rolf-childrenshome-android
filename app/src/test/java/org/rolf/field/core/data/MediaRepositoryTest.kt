@@ -11,6 +11,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.rolf.field.core.model.PendingMediaType
+import org.rolf.field.core.model.PendingMediaUsage
 import org.rolf.field.core.security.MediaCipher
 import org.rolf.field.fakes.FakePendingMediaDao
 
@@ -35,9 +36,12 @@ class MediaRepositoryTest {
         val result = repo.queueCapture(
             childLocalId = "child-1",
             type = PendingMediaType.PHOTO,
+            usage = PendingMediaUsage.PROFILE_PICTURE,
             plainSizeBytes = plain.size.toLong(),
             open = { ByteArrayInputStream(plain) },
         ) as QueueMediaResult.Queued
+
+        assertTrue(result.media.usageType == PendingMediaUsage.PROFILE_PICTURE.wire)
 
         val encryptedFile = File(result.media.encryptedPath)
         assertTrue(encryptedFile.exists())

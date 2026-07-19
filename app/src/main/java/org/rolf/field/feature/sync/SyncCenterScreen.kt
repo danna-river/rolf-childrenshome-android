@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,9 +36,11 @@ import org.rolf.field.core.designsystem.RolfColors
 import org.rolf.field.core.designsystem.SectionCard
 import org.rolf.field.core.designsystem.StatTile
 import org.rolf.field.core.model.MediaLimits
+import org.rolf.field.core.model.MediaOpType
 import org.rolf.field.core.model.OutboxState
+import org.rolf.field.core.model.PendingMediaState
+import org.rolf.field.core.model.PendingMediaUsage
 import org.rolf.field.core.model.SyncOperationType
-import org.rolf.field.core.sync.SyncWorker
 import org.rolf.field.feature.nav.appContainer
 
 private fun formatBytes(bytes: Long): String {
@@ -52,9 +53,9 @@ private fun formatBytes(bytes: Long): String {
 fun SyncCenterScreen(
     onBack: () -> Unit,
     onOpenConflict: (String) -> Unit,
+    onSignInRequired: () -> Unit,
 ) {
     val container = appContainer()
-    val context = LocalContext.current
     val viewModel: SyncCenterViewModel = viewModel(
         factory = SyncCenterViewModel.factory(container),
     )
@@ -102,16 +103,32 @@ fun SyncCenterScreen(
             )
 
             Button(
-                onClick = { SyncWorker.enqueue(context) },
+                onClick = { viewModel.syncNow() },
+                enabled = !state.syncing,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(R.string.sync_now))
+                Text(stringResource(if (state.syncing) R.string.sync_running else R.string.sync_now))
             }
             Text(
                 text = stringResource(R.string.sync_wifi_only_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = RolfColors.TextMuted,
             )
+            state.syncError?.let { error ->
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                if (error.contains("No Supabase session", ignoreCase = true)) {
+                    OutlinedButton(
+                        onClick = onSignInRequired,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.sync_sign_in_online))
+                    }
+                }
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatTile(
@@ -149,23 +166,6 @@ fun SyncCenterScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = RolfColors.TextMuted,
                 )
-            }
-
-            SectionCard(title = stringResource(R.string.sync_ids_remaining)) {
-                if (state.idBlocks.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.sync_never),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = RolfColors.TextMuted,
-                    )
-                } else {
-                    state.idBlocks.forEach { (iso, remaining) ->
-                        Text(
-                            text = stringResource(R.string.sync_ids_remaining_country, iso, remaining),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
             }
 
             if (state.pendingOps.isNotEmpty() || state.failedOps.isNotEmpty()) {
@@ -215,10 +215,17 @@ fun SyncCenterScreen(
             if (state.media.isNotEmpty()) {
                 SectionCard(title = stringResource(R.string.sync_queued_media)) {
                     state.media.forEach { item ->
+                        val failed = item.state == PendingMediaState.FAILED.name
+                        val usageLabel = when (PendingMediaUsage.fromWire(item.usageType)) {
+                            PendingMediaUsage.PROFILE_PICTURE -> stringResource(R.string.register_profile_photo)
+                            PendingMediaUsage.PROFILE_VIDEO -> stringResource(R.string.register_short_video)
+                            PendingMediaUsage.LIBRARY -> stringResource(R.string.edit_media_library)
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "${item.type} · ${item.state}",
+                                text = "$usageLabel · ${item.type}",
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = if (failed) MaterialTheme.colorScheme.error else RolfColors.Navy,
                             )
                             LinearProgressIndicator(
                                 progress = {
@@ -226,7 +233,7 @@ fun SyncCenterScreen(
                                     else (item.uploadedBytes.toFloat() / item.sizeBytes).coerceIn(0f, 1f)
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                color = RolfColors.Teal,
+                                color = if (failed) RolfColors.Danger else RolfColors.Teal,
                                 trackColor = RolfColors.Stone,
                             )
                             Text(
@@ -238,6 +245,61 @@ fun SyncCenterScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RolfColors.TextMuted,
                             )
+                            if (failed) {
+                                item.lastError?.let { error ->
+                                    Text(
+                                        text = error,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { viewModel.retryMedia(item.id) }) {
+                                        Text(stringResource(R.string.sync_retry))
+                                    }
+                                    OutlinedButton(onClick = { viewModel.discardMedia(item.id) }) {
+                                        Text(stringResource(R.string.sync_discard_media))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (state.mediaOps.isNotEmpty()) {
+                SectionCard(title = stringResource(R.string.sync_library_changes)) {
+                    state.mediaOps.forEach { op ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = stringResource(
+                                    if (op.opType == MediaOpType.ASSIGN_PROFILE.wire) {
+                                        R.string.sync_media_op_assign
+                                    } else {
+                                        R.string.sync_media_op_delete
+                                    },
+                                    op.childName,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (op.failed) MaterialTheme.colorScheme.error else RolfColors.Navy,
+                            )
+                            if (op.failed) {
+                                op.lastError?.let { error ->
+                                    Text(
+                                        text = error,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(onClick = { viewModel.retryMediaOp(op.opId) }) {
+                                        Text(stringResource(R.string.sync_retry))
+                                    }
+                                    OutlinedButton(onClick = { viewModel.discardMediaOp(op.opId) }) {
+                                        Text(stringResource(R.string.sync_discard_media))
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -270,7 +332,8 @@ fun SyncCenterScreen(
             }
 
             if (state.pendingOps.isEmpty() && state.media.isEmpty() &&
-                state.conflicts.isEmpty() && state.failedOps.isEmpty()
+                state.conflicts.isEmpty() && state.failedOps.isEmpty() &&
+                state.mediaOps.isEmpty()
             ) {
                 Text(
                     text = stringResource(R.string.sync_no_pending),

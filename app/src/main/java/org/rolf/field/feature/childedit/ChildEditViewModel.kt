@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.rolf.field.core.data.CreateChildResult
@@ -16,13 +17,18 @@ import org.rolf.field.core.model.ChildFields
 import org.rolf.field.core.model.ChildStatus
 import org.rolf.field.core.model.CountryConfig
 import org.rolf.field.core.model.PendingMediaType
+import org.rolf.field.core.model.PendingMediaUsage
 import org.rolf.field.di.AppContainer
+
+/** Web parity: the register form pre-fills the hobbies field with this stem. */
+const val HOBBY_PREFILL = "I like to "
 
 /** Wizard steps for new registrations, mirroring the web form. */
 enum class EditStep { BASIC, ABOUT, MEDIA, REVIEW }
 
 data class CapturedMedia(
     val type: PendingMediaType,
+    val usage: PendingMediaUsage,
     /** Plaintext capture waiting to be encrypted+queued on save. */
     val file: File,
     val sizeBytes: Long,
@@ -35,17 +41,32 @@ data class ChildEditUiState(
     val fields: ChildFields = ChildFields(),
     val birthDateText: String = "",
     val dateJoinedText: String = "",
+    /** The form values as loaded, for the unsaved-changes warning on back. */
+    val originalFields: ChildFields = ChildFields(),
+    val originalBirthDateText: String = "",
+    val originalDateJoinedText: String = "",
     val countries: List<CountryConfig> = emptyList(),
     val rolfId: String? = null,
-    val idsRemaining: Int? = null,
     val capturedPhoto: CapturedMedia? = null,
     val capturedVideo: CapturedMedia? = null,
+    /** Extra photos/videos queued for the child's media library (edit mode). */
+    val capturedLibrary: List<CapturedMedia> = emptyList(),
     val validationError: Boolean = false,
     val mediaError: MediaError? = null,
     val saving: Boolean = false,
-    val savedAsDraft: Boolean = false,
     val done: Boolean = false,
 ) {
+    /** True when backing out now would lose edits or unsaved captures. */
+    val hasUnsavedChanges: Boolean
+        get() = loaded && !done && !saving && (
+            fields != originalFields ||
+                birthDateText != originalBirthDateText ||
+                dateJoinedText != originalDateJoinedText ||
+                capturedPhoto != null ||
+                capturedVideo != null ||
+                capturedLibrary.isNotEmpty()
+            )
+
     val requiredComplete: Boolean
         get() = fields.firstName.isNotBlank() &&
             fields.lastName.isNotBlank() &&
@@ -82,33 +103,54 @@ class ChildEditViewModel(
     private val localId: String?,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ChildEditUiState(isNew = localId == null))
+    private val _uiState = MutableStateFlow(
+        ChildEditUiState(
+            isNew = localId == null,
+            fields = if (localId == null) ChildFields(hobby = HOBBY_PREFILL) else ChildFields(),
+            originalFields = if (localId == null) ChildFields(hobby = HOBBY_PREFILL) else ChildFields(),
+        ),
+    )
     val uiState: StateFlow<ChildEditUiState> = _uiState
 
     init {
         viewModelScope.launch {
-            container.childRepository.observeCountries().collect { countries ->
+            // Staff can only file children under their assigned countries; the
+            // dropdown hides the rest so unauthorized edits never even queue.
+            combine(
+                container.childRepository.observeCountries(),
+                container.sessionRepository.session,
+            ) { countries, session ->
+                if (session.staffCountries.isEmpty()) {
+                    countries
+                } else {
+                    countries.filter { it.name in session.staffCountries }
+                }
+            }.collect { countries ->
                 _uiState.update { it.copy(countries = countries) }
-                refreshIdsRemaining()
             }
         }
         if (localId != null) {
             viewModelScope.launch {
                 val child = container.childRepository.getChild(localId)
                 if (child != null) {
+                    val birthText = child.fields.birthYear?.let { y ->
+                        "%04d-%02d-%02d".format(
+                            y,
+                            child.fields.birthMonth ?: 1,
+                            child.fields.birthDay ?: 1,
+                        )
+                    } ?: ""
+                    val joinedText = child.fields.dateJoined ?: ""
                     _uiState.update {
                         it.copy(
                             loaded = true,
                             fields = child.fields,
                             rolfId = child.rolfId,
-                            birthDateText = child.fields.birthYear?.let { y ->
-                                "%04d-%02d-%02d".format(
-                                    y,
-                                    child.fields.birthMonth ?: 1,
-                                    child.fields.birthDay ?: 1,
-                                )
-                            } ?: "",
-                            dateJoinedText = child.fields.dateJoined ?: "",
+                            birthDateText = birthText,
+                            dateJoinedText = joinedText,
+                            originalFields = child.fields,
+                            originalBirthDateText = birthText,
+                            originalDateJoinedText = joinedText,
                         )
                     }
                 }
@@ -132,17 +174,6 @@ class ChildEditViewModel(
 
     fun setCountry(name: String) {
         updateFields { it.copy(country = name) }
-        refreshIdsRemaining()
-    }
-
-    private fun refreshIdsRemaining() {
-        val country = _uiState.value.fields.country
-        if (country.isBlank() || localId != null) return
-        viewModelScope.launch {
-            val iso = _uiState.value.countries.firstOrNull { it.name == country }?.isoCode
-            val remaining = iso?.let { container.rolfIdRepository.remaining(it) }
-            _uiState.update { it.copy(idsRemaining = remaining) }
-        }
     }
 
     fun goToStep(step: EditStep) {
@@ -177,11 +208,26 @@ class ChildEditViewModel(
 
     fun attachCapture(type: PendingMediaType, file: File) {
         val size = file.length()
-        val media = CapturedMedia(type, file, size)
+        val usage = when (type) {
+            PendingMediaType.PHOTO -> PendingMediaUsage.PROFILE_PICTURE
+            PendingMediaType.VIDEO -> PendingMediaUsage.PROFILE_VIDEO
+        }
+        val media = CapturedMedia(type, usage, file, size)
         when (type) {
             PendingMediaType.PHOTO -> _uiState.update { it.copy(capturedPhoto = media, mediaError = null) }
             PendingMediaType.VIDEO -> _uiState.update { it.copy(capturedVideo = media, mediaError = null) }
         }
+    }
+
+    /** Queues an extra capture for the child's media library. */
+    fun attachLibraryCapture(type: PendingMediaType, file: File) {
+        val media = CapturedMedia(type, PendingMediaUsage.LIBRARY, file, file.length())
+        _uiState.update { it.copy(capturedLibrary = it.capturedLibrary + media, mediaError = null) }
+    }
+
+    fun removeLibraryCapture(media: CapturedMedia) {
+        media.file.delete()
+        _uiState.update { it.copy(capturedLibrary = it.capturedLibrary - media) }
     }
 
     fun removeCapture(type: PendingMediaType) {
@@ -207,6 +253,7 @@ class ChildEditViewModel(
         }
         _uiState.update { it.copy(saving = true) }
 
+        // Same trimming the web form applies on submit.
         val birth = parseIsoDate(state.birthDateText)
         val fields = state.fields.copy(
             firstName = state.fields.firstName.trim(),
@@ -215,18 +262,18 @@ class ChildEditViewModel(
             birthMonth = birth?.second,
             birthDay = birth?.third,
             dateJoined = state.dateJoinedText.trim(),
+            careerAspiration = state.fields.careerAspiration.trim(),
+            favoriteSubject = state.fields.favoriteSubject.trim(),
+            hobby = state.fields.hobby.trim(),
+            bio = state.fields.bio.trim(),
+            notes = state.fields.notes.trim(),
         )
 
         viewModelScope.launch {
             val targetLocalId: String
-            var savedAsDraft = false
             if (localId == null) {
                 when (val result = container.childRepository.createChild(fields)) {
-                    is CreateChildResult.Finalized -> targetLocalId = result.localId
-                    is CreateChildResult.SavedAsDraft -> {
-                        targetLocalId = result.localId
-                        savedAsDraft = true
-                    }
+                    is CreateChildResult.Queued -> targetLocalId = result.localId
                 }
             } else {
                 container.childRepository.updateChild(localId, fields)
@@ -239,17 +286,19 @@ class ChildEditViewModel(
                 return@launch
             }
 
-            _uiState.update { it.copy(saving = false, savedAsDraft = savedAsDraft, done = true) }
+            _uiState.update { it.copy(saving = false, done = true) }
         }
     }
 
     /** Encrypts staged captures into the pending queue; deletes plaintext. */
     private suspend fun queueCapturedMedia(childLocalId: String): MediaError? {
         val state = _uiState.value
-        for (capture in listOfNotNull(state.capturedPhoto, state.capturedVideo)) {
+        val captures = listOfNotNull(state.capturedPhoto, state.capturedVideo) + state.capturedLibrary
+        for (capture in captures) {
             val result = container.mediaRepository.queueCapture(
                 childLocalId = childLocalId,
                 type = capture.type,
+                usage = capture.usage,
                 plainSizeBytes = capture.sizeBytes,
                 open = { capture.file.inputStream() },
             )

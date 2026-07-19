@@ -8,21 +8,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.rolf.field.core.db.CountryEntity
-import org.rolf.field.core.db.RolfIdBlockEntity
 import org.rolf.field.core.model.ChildFields
 import org.rolf.field.core.model.ChildSyncState
 import org.rolf.field.core.model.SyncOperationType
 import org.rolf.field.fakes.FakeChildDao
 import org.rolf.field.fakes.FakeCountryDao
 import org.rolf.field.fakes.FakeOutboxDao
-import org.rolf.field.fakes.FakeRolfIdBlockDao
 
 class ChildRepositoryTest {
 
     private lateinit var childDao: FakeChildDao
     private lateinit var countryDao: FakeCountryDao
     private lateinit var outboxDao: FakeOutboxDao
-    private lateinit var blockDao: FakeRolfIdBlockDao
     private lateinit var repo: ChildRepository
 
     private val fields = ChildFields(
@@ -45,44 +42,24 @@ class ChildRepositoryTest {
             upsertAll(listOf(CountryEntity("Kenya", "KE"), CountryEntity("Uganda", "UG")))
         }
         outboxDao = FakeOutboxDao()
-        blockDao = FakeRolfIdBlockDao()
-        repo = ChildRepository(childDao, countryDao, outboxDao, RolfIdRepository(blockDao))
-    }
-
-    private suspend fun grantBlock(iso: String = "KE", start: Int = 19, end: Int = 68) {
-        blockDao.upsertAll(
-            listOf(RolfIdBlockEntity(isoCode = iso, blockStart = start, blockEnd = end, next = start, reservedAt = 0L)),
-        )
+        repo = ChildRepository(childDao, countryDao, outboxDao)
     }
 
     @Test
-    fun `create with reserved block finalizes and queues a create op`() = runTest {
-        grantBlock()
+    fun `create queues a local child without an official ROLF ID`() = runTest {
         val result = repo.createChild(fields)
 
-        val finalized = result as CreateChildResult.Finalized
-        assertEquals("KE-0019", finalized.rolfId)
+        val queued = result as CreateChildResult.Queued
 
-        val child = childDao.getChild(finalized.localId)!!
+        val child = childDao.getChild(queued.localId)!!
         assertEquals(ChildSyncState.PENDING_CREATE.name, child.syncState)
-        assertEquals("KE-0019", child.rolfId)
+        assertNull(child.rolfId)
 
         val pending = outboxDao.pendingInOrder()
         assertEquals(1, pending.size)
         assertEquals(SyncOperationType.CREATE_CHILD.wire, pending[0].opType)
-        assertEquals("KE-0019", pending[0].rolfId)
+        assertNull(pending[0].rolfId)
         assertEquals(0L, pending[0].baseSyncVersion)
-    }
-
-    @Test
-    fun `create with exhausted block saves a draft without an outbox entry`() = runTest {
-        val result = repo.createChild(fields)
-
-        val draft = result as CreateChildResult.SavedAsDraft
-        val child = childDao.getChild(draft.localId)!!
-        assertEquals(ChildSyncState.DRAFT.name, child.syncState)
-        assertNull(child.rolfId)
-        assertTrue(outboxDao.pendingInOrder().isEmpty())
     }
 
     @Test
@@ -111,8 +88,7 @@ class ChildRepositoryTest {
 
     @Test
     fun `edit before first sync folds into the queued create`() = runTest {
-        grantBlock()
-        val created = repo.createChild(fields) as CreateChildResult.Finalized
+        val created = repo.createChild(fields) as CreateChildResult.Queued
 
         repo.updateChild(created.localId, fields.copy(bio = "Updated bio"))
 
@@ -124,24 +100,30 @@ class ChildRepositoryTest {
     }
 
     @Test
-    fun `finalizeDraft attaches an id once a block arrives`() = runTest {
-        val draft = repo.createChild(fields) as CreateChildResult.SavedAsDraft
-        assertNull(repo.finalizeDraft(draft.localId)) // still no block
+    fun `editing a legacy draft queues a create op`() = runTest {
+        childDao.upsert(
+            childEntityOf(
+                localId = "legacy-draft",
+                fields = fields,
+                rolfId = null,
+                syncState = ChildSyncState.DRAFT,
+            ),
+        )
 
-        grantBlock()
-        val rolfId = repo.finalizeDraft(draft.localId)
-        assertEquals("KE-0019", rolfId)
+        repo.updateChild("legacy-draft", fields.copy(hobby = "Reading"))
 
-        val child = childDao.getChild(draft.localId)!!
+        val child = childDao.getChild("legacy-draft")!!
         assertEquals(ChildSyncState.PENDING_CREATE.name, child.syncState)
-        assertNotNull(outboxDao.pendingInOrder().singleOrNull())
+        val pending = outboxDao.pendingInOrder().singleOrNull()
+        assertNotNull(pending)
+        assertEquals(SyncOperationType.CREATE_CHILD.wire, pending?.opType)
+        assertNull(pending?.rolfId)
     }
 
     @Test
     fun `outbox preserves the order edits were made in`() = runTest {
-        grantBlock()
-        val a = repo.createChild(fields) as CreateChildResult.Finalized
-        val b = repo.createChild(fields.copy(firstName = "Second")) as CreateChildResult.Finalized
+        val a = repo.createChild(fields) as CreateChildResult.Queued
+        val b = repo.createChild(fields.copy(firstName = "Second")) as CreateChildResult.Queued
         val synced = childEntityOf(
             localId = "server-1",
             fields = fields,

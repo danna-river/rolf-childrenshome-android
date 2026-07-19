@@ -39,7 +39,7 @@
     <string name="registry_total_children">Total children</string>
     <string name="registry_active">Active</string>
     <string name="registry_inactive">Inactive</string>
-    <string name="registry_countries">Countries</string>
+    <string name="registry_countries_list">Countries: %1$s</string>
     <string name="registry_search_placeholder">Search by name or ROLF ID…</string>
     <string name="registry_no_children">No children found</string>
     <string name="registry_no_children_help">Adjust the search or filters to return child records.</string>
@@ -50,6 +50,30 @@
     <string name="registry_draft_badge">Draft</string>
     <string name="registry_cache_fresh">Registry updated %1$s</string>
     <string name="registry_cache_never">Registry has never synced on this phone</string>
+    <string name="registry_filters">Filters</string>
+    <string name="registry_showing">Showing %1$d %2$s</string>
+    <string name="registry_showing_all">Showing all %1$d %2$s</string>
+
+    <!-- Registry filters (copy matches the web toolbar) -->
+    <string name="filter_all">All</string>
+    <string name="filter_unknown">Unknown</string>
+    <string name="filter_status">Status</string>
+    <string name="filter_country">Country</string>
+    <string name="filter_year_joined">Year joined</string>
+    <string name="filter_last_updated">Last updated</string>
+    <string name="filter_last_7_days">Last 7 days</string>
+    <string name="filter_last_30_days">Last 30 days</string>
+    <string name="filter_last_6_months">Last 6 months</string>
+    <string name="filter_over_year_ago">Over a year ago</string>
+    <string name="filter_sort">Sort</string>
+    <string name="filter_name_asc">Name A-Z</string>
+    <string name="filter_name_desc">Name Z-A</string>
+    <string name="filter_youngest">Youngest</string>
+    <string name="filter_oldest">Oldest</string>
+    <string name="filter_id_asc">ID ↑</string>
+    <string name="filter_id_desc">ID ↓</string>
+    <string name="filter_recently_updated">Recently updated</string>
+    <string name="filter_least_recently_updated">Least recently updated</string>
 
     <!-- Child card / profile -->
     <string name="child_unnamed">Unnamed</string>
@@ -75,6 +99,7 @@
     <string name="child_status">Status</string>
     <string name="child_status_active">Active</string>
     <string name="child_status_inactive">Inactive</string>
+    <string name="child_media_queued">%1$d captured file(s) on this phone waiting to upload.</string>
 
     <!-- Register new child -->
     <string name="register_title">Register New Child</string>
@@ -95,18 +120,15 @@
     <string name="register_rolf_id">ROLF ID</string>
     <string name="register_years_old">years old</string>
     <string name="register_select_country">Select active country…</string>
-    <string name="register_id_from_block">Assigned from this phone\'s reserved ID block.</string>
-    <string name="register_id_block_exhausted">No reserved ROLF IDs remain for this country. The registration will be saved as a draft and finalized when the phone reconnects.</string>
+    <string name="register_id_assigned_on_sync">Assigned by the web registry when this record syncs.</string>
     <string name="register_career_question">What do you want to be when you grow up? *</string>
     <string name="register_favorite_subject">Favorite Subject *</string>
     <string name="register_hobbies">Hobbies *</string>
     <string name="register_internal_notes">Internal Notes (Optional)</string>
-    <string name="register_short_bio">Short Bio (Optional)</string>
     <string name="register_career_placeholder">e.g. Doctor, Teacher, Engineer…</string>
     <string name="register_custom_subject_placeholder">Type custom subject details…</string>
     <string name="register_hobbies_placeholder">Hobbies description…</string>
     <string name="register_notes_placeholder">Staff-only internal notes, e.g. found without family; lives in a single-mother household. Never shown to donors or used in the bio.</string>
-    <string name="register_bio_placeholder">A short description about this child…</string>
     <string name="register_english_only_help">Please enter this field in English. Saved child profile information is stored in English for donor communications and bio generation.</string>
     <string name="register_media_limit">Max file size: 15 MB for photos, 50 MB for videos.</string>
     <string name="register_profile_photo">Profile Photo</string>
@@ -120,14 +142,12 @@
     <string name="register_review_career">Career Goal</string>
     <string name="register_review_subject">Favorite Subject</string>
     <string name="register_review_hobbies">Hobbies Summary</string>
-    <string name="register_review_bio">Bio Text</string>
     <string name="register_review_photo">Profile Photo</string>
     <string name="register_review_video">Videos</string>
     <string name="register_review_file_captured">✓ File captured</string>
     <string name="register_review_none">None</string>
     <string name="register_required_error">All fields marked with * are strictly mandatory fields before updates can be committed.</string>
     <string name="register_saved_offline">Saved on this phone. The record will upload on the next Wi-Fi sync.</string>
-    <string name="register_saved_draft">Saved as a local draft without a ROLF ID.</string>
 
     <!-- Edit child -->
     <string name="edit_header">Modifying Profile Records</string>
@@ -142,6 +162,8 @@
     <string name="edit_id_help_staff">Staff accounts cannot alter unique registry codes. To shift this identifier, contact an administrator.</string>
     <string name="edit_inactive_help">Please document explicitly in the Notes window below why this individual profile is moving to an inactive status.</string>
     <string name="edit_years_in_home">years in home</string>
+    <string name="edit_media_library">Media Library</string>
+    <string name="edit_media_library_help">Extra photos and videos for this child\'s library. They stay encrypted on this phone and upload on the next sync.</string>
     <string name="edit_save_changes">Save Changes</string>
     <string name="edit_saved_offline">Changes saved on this phone. They will upload on the next Wi-Fi sync.</string>
 
@@ -160,6 +182,8 @@
     <string name="media_take_photo">Take Photo</string>
     <string name="media_retake_photo">Retake Photo</string>
     <string name="media_record_video">Record Video</string>
+    <string name="media_upload_photo">Upload Photo</string>
+    <string name="media_upload_video">Upload Video</string>
     <string name="media_remove_photo">Remove photo</string>
     <string name="media_remove_video">Remove video</string>
     <string name="media_photo_too_large">Photo must be under %1$d MB.</string>
@@ -168,13 +192,82 @@
     <string name="media_existing_photo">Existing photo on file - select below to replace it.</string>
     <string name="media_storage_full">Not enough queued-media storage remains on this phone. Sync on Wi-Fi to free space before capturing more.</string>
     <string name="media_encrypted_note">Captured files are encrypted on this phone until they finish uploading.</string>
+    <string name="media_camera_permission_denied">Camera access is needed to take photos and record videos.</string>
+    <string name="media_open_settings">Settings</string>
+
+    <!-- Intake forms (child profile), copy mirrored from the web children.intake.* keys. -->
+    <string name="intake_title">Intake Forms</string>
+    <string name="intake_latest_completed">Completed</string>
+    <string name="intake_latest_pending">Needs Attention</string>
+    <string name="intake_empty">No historical intake forms match this child\'s profile or regional join rules.</string>
+    <string name="intake_choose_form">-- Choose an Intake Form --</string>
+    <string name="intake_latest_badge">Latest</string>
+    <string name="intake_completed">Completed ✓</string>
+    <string name="intake_pending">Pending</string>
+    <string name="intake_answered_count">%1$d of %2$d answered</string>
+    <string name="intake_locked">Locked</string>
+    <string name="intake_unlock_field">Unlock field for editing</string>
+    <string name="intake_select_help">Please select an intake worksheet from the dropdown menu above to view or input answers.</string>
+    <string name="intake_required">(Required)</string>
+    <string name="intake_choose_option">-- Choose Option --</string>
+    <string name="intake_yes">Yes</string>
+    <string name="intake_no">No</string>
+    <string name="intake_placeholder">Provide %1$s answer in English…</string>
+    <string name="intake_english_only">Please enter intake answers in English.</string>
+    <string name="intake_digits_only">Please enter digits only.</string>
+    <string name="intake_prev">← Prev 8</string>
+    <string name="intake_next">Next 8 →</string>
+    <string name="intake_page_of">Page %1$d of %2$d</string>
+    <string name="intake_numeric_error">Cannot save: Numeric fields contain invalid text characters.</string>
+    <string name="intake_saved">Intake answers saved and logged successfully.</string>
+    <string name="intake_saving">Saving…</string>
+    <string name="intake_save">Save Choices</string>
+    <string name="intake_unauthorized">Your account cannot manage records for this child\'s country.</string>
+    <string name="intake_profile_photo_note">Saving this photo sets it as the child\'s profile picture.</string>
+    <string name="intake_profile_video_note">Saving this video sets it as the child\'s profile video.</string>
+    <string name="intake_prefilled_photo">Auto-filled with the profile photo uploaded on %1$s. Remove it to upload a different one.</string>
+    <string name="intake_prefilled_video">Auto-filled with the profile video uploaded on %1$s. Remove it to upload a different one.</string>
+    <string name="intake_media_locked_body">An answer has already been submitted for this field.</string>
+    <string name="intake_media_locked_hint">To replace this file, remove it from the child\'s Media Library first.</string>
+    <string name="intake_media_attached">File attached — it uploads with the next sync.</string>
+    <string name="intake_remove">Remove</string>
+
+    <!-- Child media library (child profile), mirroring the web LibraryViewer. -->
+    <string name="library_title">Media Library (%1$d)</string>
+    <string name="library_photos">Photos</string>
+    <string name="library_videos">Videos</string>
+    <string name="library_profile_badge">Current profile media</string>
+    <string name="library_current_profile_picture">Current Profile Picture</string>
+    <string name="library_current_profile_video">Current Profile Video</string>
+    <string name="library_set_profile_picture">Set as Profile Picture</string>
+    <string name="library_set_profile_video">Set as Profile Video</string>
+    <string name="library_delete">Delete</string>
+    <string name="library_delete_confirm_title">Delete this file?</string>
+    <string name="library_delete_confirm_body">This removes the file from the child\'s library and clears any intake answers that use it. If it is the current profile photo or video, that is cleared too.</string>
+    <string name="library_queued_note">Library changes upload on the next sync.</string>
+    <string name="library_error">This action isn\'t allowed for this media item.</string>
+
+    <string name="sync_library_changes">Library changes</string>
+    <string name="sync_media_op_assign">Set as profile · %1$s</string>
+    <string name="sync_media_op_delete">Delete file · %1$s</string>
+
+    <string name="edit_discard_title">Discard changes?</string>
+    <string name="edit_discard_body">You have unsaved changes. If you go back now, your edits will be lost.</string>
+    <string name="edit_discard_confirm">Discard</string>
+    <string name="edit_keep_editing">Keep editing</string>
+
+    <string name="registry_missing_fields">Missing Fields</string>
+    <string name="filter_adults">Active 18+</string>
+    <string name="child_view_only">View only — this child is outside your assigned countries.</string>
+    <string name="common_close">Close</string>
 
     <!-- Sync center -->
     <string name="sync_title">Sync Center</string>
     <string name="sync_subtitle">Queued work on this phone</string>
     <string name="sync_now">Sync now</string>
-    <string name="sync_wifi_only_note">Sync runs on Wi-Fi only. Queued work retries automatically in the background.</string>
+    <string name="sync_wifi_only_note">Automatic background sync runs on Wi-Fi. Sync now runs immediately for testing.</string>
     <string name="sync_running">Syncing…</string>
+    <string name="sync_sign_in_online">Sign in online</string>
     <string name="sync_last_success">Last successful sync: %1$s</string>
     <string name="sync_never">This phone has never synced.</string>
     <string name="sync_queued_operations">Queued operations</string>
@@ -182,14 +275,13 @@
     <string name="sync_media_progress">%1$s of %2$s uploaded</string>
     <string name="sync_storage_use">Queued media storage</string>
     <string name="sync_storage_detail">%1$s of %2$s used</string>
-    <string name="sync_ids_remaining">Reserved ROLF IDs remaining</string>
-    <string name="sync_ids_remaining_country">%1$s: %2$d remaining</string>
     <string name="sync_failed_operations">Failed operations</string>
     <string name="sync_conflicts">Conflicts to review</string>
     <string name="sync_no_pending">Everything on this phone is synced.</string>
     <string name="sync_op_create">New child: %1$s</string>
     <string name="sync_op_update">Update: %1$s</string>
     <string name="sync_retry">Retry</string>
+    <string name="sync_discard_media">Discard</string>
     <string name="sync_device_label">This device</string>
     <string name="sync_error_offline">No Wi-Fi connection. Sync will resume when Wi-Fi is available.</string>
 

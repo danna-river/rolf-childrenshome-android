@@ -8,10 +8,18 @@ import org.rolf.field.core.data.Session
 import org.rolf.field.core.data.SessionStore
 import org.rolf.field.core.db.ChildDao
 import org.rolf.field.core.db.ChildEntity
+import org.rolf.field.core.db.ChildMediaDao
+import org.rolf.field.core.db.ChildMediaEntity
 import org.rolf.field.core.db.ConflictDao
 import org.rolf.field.core.db.ConflictEntity
 import org.rolf.field.core.db.CountryDao
 import org.rolf.field.core.db.CountryEntity
+import org.rolf.field.core.db.IntakeAnswerEntity
+import org.rolf.field.core.db.IntakeDao
+import org.rolf.field.core.db.IntakeQuestionEntity
+import org.rolf.field.core.db.IntakeTemplateEntity
+import org.rolf.field.core.db.MediaOpDao
+import org.rolf.field.core.db.MediaOpEntity
 import org.rolf.field.core.db.OutboxDao
 import org.rolf.field.core.db.OutboxEntity
 import org.rolf.field.core.db.PendingMediaDao
@@ -19,6 +27,7 @@ import org.rolf.field.core.db.PendingMediaEntity
 import org.rolf.field.core.db.RolfIdBlockDao
 import org.rolf.field.core.db.RolfIdBlockEntity
 import org.rolf.field.core.model.LeasePolicy
+import org.rolf.field.core.model.StaffPermissions
 import java.util.concurrent.TimeUnit
 
 /* In-memory DAO fakes mirroring the Room queries, so repository and sync
@@ -52,6 +61,9 @@ class FakeChildDao : ChildDao {
 
     override fun observeActiveCount(): Flow<Int> =
         rows.map { map -> map.values.count { it.status == "active" } }
+
+    override fun observeInactiveCount(): Flow<Int> =
+        rows.map { map -> map.values.count { it.status == "inactive" } }
 
     override suspend fun upsert(child: ChildEntity) {
         rows.value = rows.value + (child.localId to child)
@@ -148,9 +160,9 @@ class FakeOutboxDao : OutboxDao {
         }
     }
 
-    override suspend fun requeue(opId: String) {
+    override suspend fun requeue(opId: String, newOpId: String) {
         rows.value = rows.value.map {
-            if (it.opId == opId) it.copy(state = "PENDING", lastError = null) else it
+            if (it.opId == opId) it.copy(opId = newOpId, state = "PENDING", lastError = null) else it
         }
     }
 
@@ -193,7 +205,20 @@ class FakePendingMediaDao : PendingMediaDao {
     override suspend fun updateProgress(id: String, state: String, uploadedBytes: Long, sessionId: String?) {
         rows.value[id]?.let {
             rows.value = rows.value +
-                (id to it.copy(state = state, uploadedBytes = uploadedBytes, uploadSessionId = sessionId))
+                (id to it.copy(state = state, uploadedBytes = uploadedBytes, uploadSessionId = sessionId, lastError = null))
+        }
+    }
+
+    override suspend fun markFailed(id: String, error: String?) {
+        rows.value[id]?.let {
+            rows.value = rows.value + (id to it.copy(state = "FAILED", lastError = error))
+        }
+    }
+
+    override suspend fun requeue(id: String) {
+        rows.value[id]?.let {
+            rows.value = rows.value +
+                (id to it.copy(state = "QUEUED", uploadedBytes = 0, uploadSessionId = null, lastError = null))
         }
     }
 
@@ -251,10 +276,16 @@ class FakeSessionStore : SessionStore {
         return minted
     }
 
-    override suspend fun recordEnrollment(staffEmail: String, countries: List<String>, now: Long) {
+    override suspend fun recordEnrollment(
+        staffEmail: String,
+        countries: List<String>,
+        role: String,
+        now: Long,
+    ) {
         state.value = state.value.copy(
             enrolled = true,
             staffEmail = staffEmail,
+            staffRole = role,
             staffCountries = countries,
             lastOnlineVerification = now,
             leaseExpiresAt = now + TimeUnit.DAYS.toMillis(LeasePolicy.OFFLINE_LEASE_DAYS.toLong()),
@@ -275,10 +306,139 @@ class FakeSessionStore : SessionStore {
             enrolled = false,
             deviceInstallationId = null,
             staffEmail = null,
+            staffRole = StaffPermissions.ROLE_STAFF,
             staffCountries = emptyList(),
             lastOnlineVerification = 0,
             leaseExpiresAt = 0,
             lastSuccessfulSync = 0,
         )
+    }
+}
+
+class FakeIntakeDao : IntakeDao {
+    private val templates = MutableStateFlow<Map<String, IntakeTemplateEntity>>(emptyMap())
+    private val questions = MutableStateFlow<Map<String, IntakeQuestionEntity>>(emptyMap())
+    private val answers = MutableStateFlow<Map<Pair<String, String>, IntakeAnswerEntity>>(emptyMap())
+
+    override fun observeTemplates(): Flow<List<IntakeTemplateEntity>> =
+        templates.map { it.values.sortedByDescending { t -> t.createdAtMillis } }
+
+    override fun observeQuestions(): Flow<List<IntakeQuestionEntity>> =
+        questions.map { it.values.sortedBy { q -> q.sortOrder } }
+
+    override fun observeAnswers(childLocalId: String): Flow<List<IntakeAnswerEntity>> =
+        answers.map { map -> map.values.filter { it.childLocalId == childLocalId } }
+
+    override suspend fun answersForChild(childLocalId: String): List<IntakeAnswerEntity> =
+        answers.value.values.filter { it.childLocalId == childLocalId }
+
+    override suspend fun dirtyAnswers(): List<IntakeAnswerEntity> =
+        answers.value.values.filter { it.dirty }
+
+    override suspend fun answersForLocalMedia(localMediaId: String): List<IntakeAnswerEntity> =
+        answers.value.values.filter { it.localMediaId == localMediaId }
+
+    override suspend fun answersForServerMedia(serverMediaId: String): List<IntakeAnswerEntity> =
+        answers.value.values.filter {
+            it.answerValue == serverMediaId || it.serverMediaId == serverMediaId
+        }
+
+    override suspend fun upsertTemplates(templates: List<IntakeTemplateEntity>) {
+        this.templates.value = this.templates.value + templates.associateBy { it.id }
+    }
+
+    override suspend fun upsertQuestions(questions: List<IntakeQuestionEntity>) {
+        this.questions.value = this.questions.value + questions.associateBy { it.id }
+    }
+
+    override suspend fun upsertAnswers(answers: List<IntakeAnswerEntity>) {
+        this.answers.value = this.answers.value +
+            answers.associateBy { it.childLocalId to it.questionId }
+    }
+
+    override suspend fun deleteTemplatesNotIn(keepIds: List<String>) {
+        templates.value = templates.value.filterKeys { it in keepIds }
+    }
+
+    override suspend fun deleteQuestionsNotIn(keepIds: List<String>) {
+        questions.value = questions.value.filterKeys { it in keepIds }
+    }
+}
+
+class FakeChildMediaDao : ChildMediaDao {
+    private val rows = MutableStateFlow<Map<String, ChildMediaEntity>>(emptyMap())
+
+    override fun observeForChild(childServerId: String): Flow<List<ChildMediaEntity>> =
+        rows.map { map ->
+            map.values
+                .filter { it.childServerId == childServerId }
+                .sortedByDescending { it.createdAtMillis }
+        }
+
+    override suspend fun forChild(childServerId: String): List<ChildMediaEntity> =
+        rows.value.values.filter { it.childServerId == childServerId }
+
+    override suspend fun getById(id: String): ChildMediaEntity? = rows.value[id]
+
+    override suspend fun getAll(): List<ChildMediaEntity> = rows.value.values.toList()
+
+    override suspend fun upsert(media: ChildMediaEntity) {
+        rows.value = rows.value + (media.id to media)
+    }
+
+    override suspend fun upsertAll(media: List<ChildMediaEntity>) {
+        rows.value = rows.value + media.associateBy { it.id }
+    }
+
+    override suspend fun updateUsage(id: String, usageType: String) {
+        rows.value[id]?.let {
+            rows.value = rows.value + (id to it.copy(usageType = usageType))
+        }
+    }
+
+    override suspend fun delete(id: String) {
+        rows.value = rows.value - id
+    }
+
+    override suspend fun deleteNotIn(keepIds: List<String>) {
+        rows.value = rows.value.filterKeys { it in keepIds }
+    }
+}
+
+class FakeMediaOpDao : MediaOpDao {
+    private var nextSeq = 1L
+    private val rows = MutableStateFlow<List<MediaOpEntity>>(emptyList())
+
+    override fun observeAll(): Flow<List<MediaOpEntity>> = rows.map { it.sortedBy { op -> op.seq } }
+
+    override suspend fun pendingInOrder(): List<MediaOpEntity> =
+        rows.value.filter { it.state == "PENDING" }.sortedBy { it.seq }
+
+    override suspend fun forMedia(mediaId: String): List<MediaOpEntity> =
+        rows.value.filter { it.mediaId == mediaId }
+
+    override suspend fun pendingDeleteMediaIds(): List<String> =
+        rows.value.filter { it.opType == "delete_media" }.map { it.mediaId }
+
+    override suspend fun insert(op: MediaOpEntity): Long {
+        val seq = nextSeq++
+        rows.value = rows.value + op.copy(seq = seq)
+        return seq
+    }
+
+    override suspend fun deleteByOpId(opId: String) {
+        rows.value = rows.value.filterNot { it.opId == opId }
+    }
+
+    override suspend fun markFailed(opId: String, error: String?) {
+        rows.value = rows.value.map {
+            if (it.opId == opId) it.copy(state = "FAILED", lastError = error) else it
+        }
+    }
+
+    override suspend fun requeue(opId: String, newOpId: String) {
+        rows.value = rows.value.map {
+            if (it.opId == opId) it.copy(opId = newOpId, state = "PENDING", lastError = null) else it
+        }
     }
 }

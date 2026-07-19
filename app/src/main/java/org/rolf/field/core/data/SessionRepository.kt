@@ -14,12 +14,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.rolf.field.core.model.LeasePolicy
+import org.rolf.field.core.model.StaffPermissions
 
 /** Snapshot of the enrolled device session. */
 data class Session(
     val enrolled: Boolean,
     val deviceInstallationId: String?,
     val staffEmail: String?,
+    /** admin | staff, from the bootstrap payload. */
+    val staffRole: String = StaffPermissions.ROLE_STAFF,
     val staffCountries: List<String>,
     val lastOnlineVerification: Long,
     val leaseExpiresAt: Long,
@@ -30,6 +33,10 @@ data class Session(
 
     fun leaseDaysLeft(now: Long = System.currentTimeMillis()): Int =
         TimeUnit.MILLISECONDS.toDays((leaseExpiresAt - now).coerceAtLeast(0)).toInt()
+
+    /** Offline mirror of the web's admin/staff-country management rules. */
+    val permissions: StaffPermissions
+        get() = StaffPermissions(role = staffRole, countries = staffCountries)
 }
 
 /** Session persistence surface, abstracted so sync logic tests run on the JVM. */
@@ -40,6 +47,7 @@ interface SessionStore {
     suspend fun recordEnrollment(
         staffEmail: String,
         countries: List<String>,
+        role: String = StaffPermissions.ROLE_STAFF,
         now: Long = System.currentTimeMillis(),
     )
 
@@ -64,6 +72,7 @@ class SessionRepository(private val context: Context) : SessionStore {
             enrolled = prefs[ENROLLED] ?: false,
             deviceInstallationId = prefs[DEVICE_ID],
             staffEmail = prefs[STAFF_EMAIL],
+            staffRole = prefs[STAFF_ROLE] ?: StaffPermissions.ROLE_STAFF,
             staffCountries = prefs[COUNTRIES]?.split('|')?.filter { it.isNotBlank() } ?: emptyList(),
             lastOnlineVerification = prefs[LAST_VERIFIED] ?: 0L,
             leaseExpiresAt = prefs[LEASE_EXPIRES] ?: 0L,
@@ -86,11 +95,13 @@ class SessionRepository(private val context: Context) : SessionStore {
     override suspend fun recordEnrollment(
         staffEmail: String,
         countries: List<String>,
+        role: String,
         now: Long,
     ) {
         context.sessionStore.edit { prefs ->
             prefs[ENROLLED] = true
             prefs[STAFF_EMAIL] = staffEmail
+            prefs[STAFF_ROLE] = role
             prefs[COUNTRIES] = countries.joinToString("|")
             prefs[LAST_VERIFIED] = now
             prefs[LEASE_EXPIRES] = now + TimeUnit.DAYS.toMillis(LeasePolicy.OFFLINE_LEASE_DAYS.toLong())
@@ -114,6 +125,7 @@ class SessionRepository(private val context: Context) : SessionStore {
         val ENROLLED = booleanPreferencesKey("enrolled")
         val DEVICE_ID = stringPreferencesKey("device_installation_id")
         val STAFF_EMAIL = stringPreferencesKey("staff_email")
+        val STAFF_ROLE = stringPreferencesKey("staff_role")
         val COUNTRIES = stringPreferencesKey("staff_countries")
         val LAST_VERIFIED = longPreferencesKey("last_online_verification")
         val LEASE_EXPIRES = longPreferencesKey("lease_expires_at")

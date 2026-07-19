@@ -113,6 +113,9 @@ fun RolfApp() {
             SyncCenterScreen(
                 onBack = { navController.popBackStack() },
                 onOpenConflict = { navController.navigate(Routes.conflict(it)) },
+                onSignInRequired = {
+                    navController.navigate(Routes.SIGN_IN)
+                },
             )
         }
         composable(Routes.CONFLICT) { entry ->

@@ -120,10 +120,19 @@ fun SignInScreen(onSignedIn: () -> Unit) {
                     busy = true
                     error = null
                     scope.launch {
-                        val result = container.syncEngine.runSync(
-                            deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}",
-                            appVersion = container.appVersionName,
-                        )
+                        val result = runCatching {
+                            if (container.usesRealApi) {
+                                container.authRepository.signIn(email.trim(), password)
+                            }
+                            container.syncEngine.runSync(
+                                deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}",
+                                appVersion = container.appVersionName,
+                            )
+                        }.getOrElse {
+                            busy = false
+                            error = it.message ?: genericError
+                            return@launch
+                        }
                         busy = false
                         when (result) {
                             is SyncResult.Success -> onSignedIn()
