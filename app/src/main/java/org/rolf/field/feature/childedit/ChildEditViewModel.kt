@@ -55,6 +55,7 @@ data class ChildEditUiState(
     val mediaError: MediaError? = null,
     val saving: Boolean = false,
     val done: Boolean = false,
+    val savedLocalId: String? = null,
 ) {
     /** True when backing out now would lose edits or unsaved captures. */
     val hasUnsavedChanges: Boolean
@@ -286,7 +287,7 @@ class ChildEditViewModel(
                 return@launch
             }
 
-            _uiState.update { it.copy(saving = false, done = true) }
+            _uiState.update { it.copy(saving = false, done = true, savedLocalId = targetLocalId) }
         }
     }
 

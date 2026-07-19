@@ -61,6 +61,7 @@ fun ChildProfileScreen(
     localId: String,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onOpenSyncCenter: () -> Unit,
 ) {
     val container = appContainer()
     val viewModel: ChildProfileViewModel = viewModel(
@@ -134,7 +135,7 @@ fun ChildProfileScreen(
                 )
             }
             ProfileStats(current)
-            IntakeSection(state, viewModel, snackbarHostState)
+            IntakeSection(state, viewModel, snackbarHostState, onOpenSyncCenter)
             ProfileDetails(current)
             InternalNotesCard(current)
             LibrarySection(state, viewModel)

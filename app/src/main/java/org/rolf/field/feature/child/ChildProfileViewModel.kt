@@ -51,6 +51,8 @@ data class ChildProfileUiState(
     /** Whether the signed-in staff member may manage this child (web country rule). */
     val canManage: Boolean = false,
     val intake: IntakeEvaluation = IntakeEvaluation.EMPTY,
+    /** True once bootstrap/sync has downloaded at least one intake template. */
+    val intakeCatalogDownloaded: Boolean = false,
     /** Selected form id; null mirrors the web's "choose form" placeholder row. */
     val selectedFormId: String? = null,
     val page: Int = 1,
@@ -97,6 +99,13 @@ private data class IntakeFormState(
     val libraryError: Boolean = false,
 )
 
+private data class ProfileSourceState(
+    val child: Child?,
+    val evaluation: IntakeEvaluation,
+    val library: List<ChildMediaItem>,
+    val intakeCatalogDownloaded: Boolean,
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChildProfileViewModel(
     private val container: AppContainer,
@@ -128,7 +137,12 @@ class ChildProfileViewModel(
                 childMedia = library,
             )
         } ?: IntakeEvaluation.EMPTY
-        Triple(child, evaluation, library)
+        ProfileSourceState(
+            child = child,
+            evaluation = evaluation,
+            library = library,
+            intakeCatalogDownloaded = templates.isNotEmpty(),
+        )
     }
 
     val uiState: StateFlow<ChildProfileUiState> = combine(
@@ -136,15 +150,15 @@ class ChildProfileViewModel(
         formState,
         container.sessionRepository.session,
         container.mediaRepository.observeAll(),
-    ) { (child, evaluation, library), form, session, queuedMedia ->
+    ) { source, form, session, queuedMedia ->
         // Web auto-select: skip completed registries, land on the first
         // pending form; done once so staff picker choices stick.
-        val effective = if (!form.selectionInitialized && evaluation.eligibleForms.isNotEmpty()) {
-            val initial = if (evaluation.latestCompleted) {
+        val effective = if (!form.selectionInitialized && source.evaluation.eligibleForms.isNotEmpty()) {
+            val initial = if (source.evaluation.latestCompleted) {
                 null
             } else {
-                (evaluation.eligibleForms.firstOrNull { !it.isCompleted }
-                    ?: evaluation.eligibleForms.firstOrNull())?.template?.id
+                (source.evaluation.eligibleForms.firstOrNull { !it.isCompleted }
+                    ?: source.evaluation.eligibleForms.firstOrNull())?.template?.id
             }
             formState.update { it.copy(selectedFormId = initial, selectionInitialized = true) }
             form.copy(selectedFormId = initial)
@@ -153,10 +167,11 @@ class ChildProfileViewModel(
         }
 
         ChildProfileUiState(
-            child = child,
-            canManage = child != null &&
-                session.permissions.canManageCountry(child.fields.country),
-            intake = evaluation,
+            child = source.child,
+            canManage = source.child != null &&
+                session.permissions.canManageCountry(source.child.fields.country),
+            intake = source.evaluation,
+            intakeCatalogDownloaded = source.intakeCatalogDownloaded,
             selectedFormId = effective.selectedFormId,
             page = effective.page,
             drafts = effective.drafts,
@@ -164,7 +179,7 @@ class ChildProfileViewModel(
             unlockedFields = effective.unlockedFields,
             numericErrors = effective.numericErrors,
             saveStatus = effective.saveStatus,
-            library = library,
+            library = source.library,
             libraryError = effective.libraryError,
             queuedMediaCount = queuedMedia.count { it.childLocalId == localId },
         )

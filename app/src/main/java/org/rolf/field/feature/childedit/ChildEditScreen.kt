@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,11 +15,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
@@ -47,10 +51,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
@@ -76,7 +82,7 @@ import org.rolf.field.feature.nav.appContainer
 @Composable
 fun ChildEditScreen(
     localId: String?,
-    onDone: () -> Unit,
+    onDone: (savedLocalId: String?) -> Unit,
 ) {
     val container = appContainer()
     val viewModel: ChildEditViewModel = viewModel(
@@ -87,14 +93,14 @@ fun ChildEditScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showDiscardDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(state.done) {
-        if (state.done) onDone()
+    LaunchedEffect(state.done, state.savedLocalId) {
+        if (state.done) onDone(state.savedLocalId)
     }
 
     // Backing out with unsaved edits (system back or the top-bar arrow) asks
     // for confirmation instead of silently dropping the changes.
     fun requestExit() {
-        if (state.hasUnsavedChanges) showDiscardDialog = true else onDone()
+        if (state.hasUnsavedChanges) showDiscardDialog = true else onDone(null)
     }
     BackHandler(enabled = state.hasUnsavedChanges) { showDiscardDialog = true }
 
@@ -106,7 +112,7 @@ fun ChildEditScreen(
             confirmButton = {
                 TextButton(onClick = {
                     showDiscardDialog = false
-                    onDone()
+                    onDone(null)
                 }) {
                     Text(stringResource(R.string.edit_discard_confirm), color = RolfColors.Danger)
                 }
@@ -566,37 +572,49 @@ private fun MediaSection(
             style = MaterialTheme.typography.titleSmall,
             color = RolfColors.Navy,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                withCameraPermission {
-                    val (file, uri) = captureFile("photo", "jpg")
-                    pendingPhotoFile = file
-                    photoLauncher.launch(uri)
-                }
-            }) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = {
+                    withCameraPermission {
+                        val (file, uri) = captureFile("photo", "jpg")
+                        pendingPhotoFile = file
+                        photoLauncher.launch(uri)
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(
-                    if (state.capturedPhoto == null) stringResource(R.string.media_take_photo)
-                    else stringResource(R.string.media_retake_photo),
+                    text = if (state.capturedPhoto == null) {
+                        stringResource(R.string.media_take_photo)
+                    } else {
+                        stringResource(R.string.media_retake_photo)
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            OutlinedButton(onClick = {
-                photoPickerLauncher.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+            OutlinedButton(
+                onClick = {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = stringResource(R.string.media_upload_photo),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }) {
-                Text(stringResource(R.string.media_upload_photo))
-            }
-            if (state.capturedPhoto != null) {
-                OutlinedButton(onClick = { viewModel.removeCapture(PendingMediaType.PHOTO) }) {
-                    Text(stringResource(R.string.media_remove_photo))
-                }
             }
         }
         if (state.capturedPhoto != null) {
-            Text(
-                text = stringResource(R.string.register_review_file_captured),
-                style = MaterialTheme.typography.bodySmall,
-                color = RolfColors.Success,
+            CapturedFileRow(
+                removeLabel = stringResource(R.string.media_remove_photo),
+                onRemove = { viewModel.removeCapture(PendingMediaType.PHOTO) },
             )
         }
 
@@ -610,34 +628,77 @@ private fun MediaSection(
             style = MaterialTheme.typography.bodySmall,
             color = RolfColors.TextMuted,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                withCameraPermission {
-                    val (file, uri) = captureFile("video", "mp4")
-                    pendingVideoFile = file
-                    videoLauncher.launch(uri)
-                }
-            }) {
-                Text(stringResource(R.string.media_record_video))
-            }
-            OutlinedButton(onClick = {
-                videoPickerLauncher.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = {
+                    withCameraPermission {
+                        val (file, uri) = captureFile("video", "mp4")
+                        pendingVideoFile = file
+                        videoLauncher.launch(uri)
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = stringResource(R.string.media_record_video),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            }) {
-                Text(stringResource(R.string.media_upload_video))
             }
-            if (state.capturedVideo != null) {
-                OutlinedButton(onClick = { viewModel.removeCapture(PendingMediaType.VIDEO) }) {
-                    Text(stringResource(R.string.media_remove_video))
-                }
+            OutlinedButton(
+                onClick = {
+                    videoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly),
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = stringResource(R.string.media_upload_video),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         if (state.capturedVideo != null) {
-            Text(
-                text = stringResource(R.string.register_review_file_captured),
-                style = MaterialTheme.typography.bodySmall,
-                color = RolfColors.Success,
+            CapturedFileRow(
+                removeLabel = stringResource(R.string.media_remove_video),
+                onRemove = { viewModel.removeCapture(PendingMediaType.VIDEO) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CapturedFileRow(
+    removeLabel: String,
+    onRemove: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.register_review_file_captured),
+            style = MaterialTheme.typography.bodySmall,
+            color = RolfColors.Success,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = onRemove,
+            modifier = Modifier
+                .size(44.dp)
+                .border(1.dp, RolfColors.Danger.copy(alpha = 0.45f), CircleShape),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Delete,
+                contentDescription = removeLabel,
+                tint = RolfColors.Danger,
+                modifier = Modifier.size(20.dp),
             )
         }
     }

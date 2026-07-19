@@ -76,6 +76,7 @@ fun IntakeSection(
     state: ChildProfileUiState,
     viewModel: ChildProfileViewModel,
     snackbarHostState: SnackbarHostState,
+    onOpenSyncCenter: () -> Unit,
 ) {
     SectionCard {
         Row(
@@ -109,11 +110,22 @@ fun IntakeSection(
 
         if (state.intake.eligibleForms.isEmpty()) {
             Text(
-                text = stringResource(R.string.intake_empty),
+                text = stringResource(
+                    if (state.intakeCatalogDownloaded) {
+                        R.string.intake_empty
+                    } else {
+                        R.string.intake_catalog_missing
+                    },
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 fontStyle = FontStyle.Italic,
                 color = RolfColors.TextMuted,
             )
+            if (!state.intakeCatalogDownloaded) {
+                OutlinedButton(onClick = onOpenSyncCenter) {
+                    Text(stringResource(R.string.intake_open_sync_center))
+                }
+            }
             return@SectionCard
         }
 

@@ -94,6 +94,7 @@ fun RolfApp() {
                 localId = localId,
                 onBack = { navController.popBackStack() },
                 onEdit = { navController.navigate(Routes.childEdit(localId)) },
+                onOpenSyncCenter = { navController.navigate(Routes.SYNC_CENTER) },
             )
         }
         composable(Routes.CHILD_EDIT) { entry ->
@@ -106,7 +107,16 @@ fun RolfApp() {
         composable(Routes.NEW_CHILD) {
             ChildEditScreen(
                 localId = null,
-                onDone = { navController.popBackStack() },
+                onDone = { savedLocalId ->
+                    if (savedLocalId == null) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Routes.childProfile(savedLocalId)) {
+                            popUpTo(Routes.NEW_CHILD) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                },
             )
         }
         composable(Routes.SYNC_CENTER) {

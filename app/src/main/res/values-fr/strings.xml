@@ -199,6 +199,8 @@
     <string name="intake_latest_completed">Terminé</string>
     <string name="intake_latest_pending">À vérifier</string>
     <string name="intake_empty">Aucun formulaire d\'admission historique ne correspond au profil de cet enfant ou aux règles régionales d\'arrivée.</string>
+    <string name="intake_catalog_missing">Aucun formulaire d\'admission n\'a encore été téléchargé sur ce téléphone. Connectez-vous en ligne ou lancez une synchronisation pour actualiser le catalogue mobile.</string>
+    <string name="intake_open_sync_center">Ouvrir la synchronisation</string>
     <string name="intake_choose_form">-- Choisir un formulaire d\'admission --</string>
     <string name="intake_latest_badge">Dernier</string>
     <string name="intake_completed">Terminé ✓</string>
@@ -263,6 +265,8 @@
     <!-- Sync center -->
     <string name="sync_title">Centre de synchronisation</string>
     <string name="sync_subtitle">Travail en attente sur ce téléphone</string>
+    <string name="sync_how_it_works_title">Fonctionnement de l\'application</string>
+    <string name="sync_how_it_works_body">Cette application permet au personnel de travailler même quand Internet est faible. Les nouveaux enfants, modifications, formulaires d\'admission, photos et vidéos sont d\'abord enregistrés en sécurité sur ce téléphone. Lors de la synchronisation, l\'application envoie ces changements au registre web et télécharge les dossiers les plus récents pour vos pays attribués.</string>
     <string name="sync_now">Synchroniser maintenant</string>
     <string name="sync_wifi_only_note">La synchronisation automatique en arrière-plan s\'exécute en Wi-Fi. Synchroniser maintenant s\'exécute immédiatement pour les tests.</string>
     <string name="sync_running">Synchronisation…</string>

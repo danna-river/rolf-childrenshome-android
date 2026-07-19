@@ -1,5 +1,6 @@
 package org.rolf.field.feature.sync
 
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,9 +25,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.text.DateFormat
 import java.util.Date
@@ -48,6 +54,30 @@ private fun formatBytes(bytes: Long): String {
     return String.format(Locale.US, "%.1f MB", mb)
 }
 
+private fun currentLanguageCode(): String {
+    val appLocale = AppCompatDelegate.getApplicationLocales()[0]?.language
+    return if (appLocale == "fr") "fr" else "en"
+}
+
+@Composable
+private fun LanguageOptionButton(
+    languageCode: String,
+    selectedLanguage: String,
+    label: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (selectedLanguage == languageCode) {
+        Button(onClick = { onSelect(languageCode) }, modifier = modifier) {
+            Text(label)
+        }
+    } else {
+        OutlinedButton(onClick = { onSelect(languageCode) }, modifier = modifier) {
+            Text(label)
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SyncCenterScreen(
@@ -60,6 +90,13 @@ fun SyncCenterScreen(
         factory = SyncCenterViewModel.factory(container),
     )
     val state by viewModel.uiState.collectAsState()
+    val configuration = LocalConfiguration.current
+    var selectedLanguage by remember(configuration) { mutableStateOf(currentLanguageCode()) }
+
+    fun switchLanguage(languageCode: String) {
+        selectedLanguage = languageCode
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageCode))
+    }
 
     Scaffold(
         topBar = {
@@ -101,6 +138,41 @@ fun SyncCenterScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = RolfColors.TextMuted,
             )
+
+            SectionCard(title = stringResource(R.string.sync_how_it_works_title)) {
+                Text(
+                    text = stringResource(R.string.sync_how_it_works_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = RolfColors.TextMuted,
+                )
+            }
+
+            SectionCard(title = stringResource(R.string.language_title)) {
+                Text(
+                    text = stringResource(R.string.language_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = RolfColors.TextMuted,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LanguageOptionButton(
+                        languageCode = "en",
+                        selectedLanguage = selectedLanguage,
+                        label = stringResource(R.string.language_english),
+                        onSelect = ::switchLanguage,
+                        modifier = Modifier.weight(1f),
+                    )
+                    LanguageOptionButton(
+                        languageCode = "fr",
+                        selectedLanguage = selectedLanguage,
+                        label = stringResource(R.string.language_french),
+                        onSelect = ::switchLanguage,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
 
             Button(
                 onClick = { viewModel.syncNow() },
